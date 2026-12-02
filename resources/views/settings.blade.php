@@ -103,7 +103,7 @@
 
                         <div class="col-12">
                             <div class="alert alert-light border small mb-0">
-                                <strong>Blade:</strong> <code>@seoMeta</code> · <strong>PHP:</strong> <code>seo()->setTitle('...')->setDescription('...')</code>
+                                <strong>Blade:</strong> <code>@@seoMeta</code> · <strong>PHP:</strong> <code>seo()->setTitle('...')->setDescription('...')</code>
                             </div>
                         </div>
                     </div>

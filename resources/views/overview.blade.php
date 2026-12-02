@@ -160,7 +160,7 @@
                         <div class="fw-semibold">{{ trans('lavero-admin-seo::seo.check_blade_usage') }}</div>
                         <div class="small text-muted">{{ trans('lavero-admin-seo::seo.check_blade_usage_desc') }}</div>
                     </div>
-                    <code class="small">@seoMeta</code>
+                    <code class="small">@@seoMeta</code>
                 </div>
             </div>
         </div>
