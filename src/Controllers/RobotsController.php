@@ -17,12 +17,19 @@ class RobotsController extends Controller
             $content->description(trans('lavero-admin-seo::seo.robots_desc'));
 
             $path = public_path('robots.txt');
-            $robotsContent = file_exists($path) ? (string) @file_get_contents($path) : "User-agent: *\nDisallow:\n";
+            $exists = is_file($path);
+            $robotsContent = $exists ? (string) @file_get_contents($path) : "User-agent: *\nDisallow:\n";
 
             $content->body(view('lavero-admin-seo::robots', [
                 'robotsContent' => $robotsContent,
                 'robotsPath'    => $path,
-                'writable'      => file_exists($path) ? is_writable($path) : is_writable(dirname($path)),
+                'exists'        => $exists,
+                'fileSize'      => $exists ? (int) @filesize($path) : 0,
+                'updatedAt'     => $exists ? date('Y-m-d H:i:s', (int) @filemtime($path)) : null,
+                'writable'      => $exists ? is_writable($path) : is_writable(dirname($path)),
+                'adminPrefix'   => '/' . trim((string) config('admin.route.prefix', 'admin'), '/'),
+                'publicUrl'     => url('robots.txt'),
+                'sitemapUrl'    => url('sitemap.xml'),
             ])->render());
         });
     }
