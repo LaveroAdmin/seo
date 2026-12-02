@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use LaveroAdmin\Admin\Seo\Models\SeoRedirect;
+use LaveroAdmin\Admin\Seo\Seo;
 use Symfony\Component\HttpFoundation\Response;
 
 class RedirectMiddleware
@@ -25,6 +26,12 @@ class RedirectMiddleware
      */
     public static function matchAndRespond(Request $request): ?Response
     {
+        if (!Seo::enabled() || $request->attributes->get('_lavero_seo_redirect_checked')) {
+            return null;
+        }
+
+        $request->attributes->set('_lavero_seo_redirect_checked', true);
+
         if (!in_array($request->method(), ['GET', 'HEAD'], true)) {
             return null;
         }

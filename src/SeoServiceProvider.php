@@ -2,7 +2,10 @@
 
 namespace LaveroAdmin\Admin\Seo;
 
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
+use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use LaveroAdmin\Admin\Seo\Controllers\PublicSitemapController;
@@ -30,6 +33,7 @@ class SeoServiceProvider extends ServiceProvider
 
         $this->registerPublicSitemapRoutes();
         $this->registerMiddlewareAliases();
+        $this->registerGlobalMiddlewareAndEvents();
         $this->registerBladeDirectives();
     }
 
@@ -58,6 +62,24 @@ class SeoServiceProvider extends ServiceProvider
         $router = $this->app['router'];
         $router->aliasMiddleware('seo', SeoMiddleware::class);
         $router->aliasMiddleware('seo.redirects', RedirectMiddleware::class);
+    }
+
+    protected function registerGlobalMiddlewareAndEvents(): void
+    {
+        if (!Seo::enabled()) {
+            return;
+        }
+
+        if (config('admin.extensions.seo.auto_middleware', true) && $this->app->bound(HttpKernel::class)) {
+            $kernel = $this->app->make(HttpKernel::class);
+            if (method_exists($kernel, 'pushMiddleware')) {
+                $kernel->pushMiddleware(SeoMiddleware::class);
+            }
+        }
+
+        Event::listen(RequestHandled::class, static function (RequestHandled $event): void {
+            SeoMiddleware::recordNotFoundIfNeeded($event->request, $event->response);
+        });
     }
 
     protected function registerBladeDirectives(): void
