@@ -1,4 +1,20 @@
 <style>
+    .seo-robots-card {
+        margin-bottom: 0 !important;
+        border-radius: 10px;
+    }
+    .seo-robots-card > .card-header {
+        padding: 0.9rem 1.25rem;
+    }
+    .seo-robots-card > .card-header .card-title {
+        float: none !important;
+        font-size: 1rem;
+        font-weight: 600;
+        line-height: 1.4;
+    }
+    .seo-robots-card > .card-body {
+        padding: 1.25rem;
+    }
     .seo-robots-editor {
         font-family: Consolas, Monaco, "Courier New", monospace;
         font-size: 13.5px;
@@ -7,7 +23,8 @@
         resize: vertical;
         min-height: 320px;
     }
-    .seo-robots-card .card-footer {
+    .seo-robots-card > .card-footer {
+        padding: 1rem 1.25rem;
         margin-bottom: 0 !important;
     }
     @media (max-width: 767.98px) {
@@ -73,7 +90,7 @@
                 @endif
             </div>
 
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <div class="d-flex flex-wrap align-items-center gap-1">
                     <span class="small text-muted me-1">{{ trans('lavero-admin-seo::seo.robots_presets') }}:</span>
                     <button type="button" class="btn btn-xs btn-outline-secondary seo-robots-preset" data-preset="default">

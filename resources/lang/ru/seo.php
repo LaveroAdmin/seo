@@ -37,6 +37,7 @@ return [
     'inspector_allowed'       => 'Разрешён в robots.txt',
     'inspector_disallowed'    => 'Запрещён в robots.txt',
     'inspector_global_fallback' => 'Глобальные настройки (нет отдельного правила)',
+    'inspector_rendered_tags' => 'Сгенерированные HTML-теги',
 
     // Настройки и глобальные мета-теги
     'settings_title'          => 'Настройки мета-тегов',
@@ -137,6 +138,11 @@ return [
     'clear_resolved'          => 'Удалить решённые',
     'clear_all_404'           => 'Очистить всё',
     'not_found_cleared'       => 'Журнал 404 очищен.',
+    'ignore_404_path'         => 'Добавить в игнор-лист',
+    'ignored_404_path'        => 'Путь :path добавлен в игнор-лист 404.',
+    'monitor_status'          => 'Монитор 404',
+    'total_hits_label'        => 'Всего обращений',
+    'open_settings'           => 'Настройки',
 
     // Sitemap
     'sitemap_title'           => 'Sitemap',

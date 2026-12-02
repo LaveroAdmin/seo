@@ -1,5 +1,15 @@
 <style>
+    .seo-sitemap-card {
+        margin-bottom: 1rem !important;
+        border-radius: 10px;
+    }
+    .seo-sitemap-card > .card-body {
+        padding: 1.15rem 1.25rem;
+    }
     @media (max-width: 767.98px) {
+        .seo-sitemap-card > .card-body {
+            padding: 1rem;
+        }
         .seo-sitemap-actions {
             width: 100%;
             justify-content: flex-start !important;
@@ -7,7 +17,7 @@
     }
 </style>
 
-<div class="card mb-3">
+<div class="card seo-sitemap-card">
     <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
         <div>
             <div class="d-flex flex-wrap align-items-center gap-2 mb-1">

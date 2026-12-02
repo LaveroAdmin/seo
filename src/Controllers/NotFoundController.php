@@ -9,8 +9,10 @@ use Illuminate\Support\Facades\Schema;
 use LaveroAdmin\Admin\Facades\Admin;
 use LaveroAdmin\Admin\Grid;
 use LaveroAdmin\Admin\Layout\Content;
+use LaveroAdmin\Admin\Seo\Actions\IgnoreNotFoundRowAction;
 use LaveroAdmin\Admin\Seo\Actions\ResolveNotFoundRowAction;
 use LaveroAdmin\Admin\Seo\Models\SeoNotFoundLog;
+use LaveroAdmin\Admin\Seo\Models\SeoSetting;
 
 class NotFoundController extends Controller
 {
@@ -19,6 +21,24 @@ class NotFoundController extends Controller
         return Admin::content(function (Content $content) {
             $content->header(trans('lavero-admin-seo::seo.not_found_title'));
             $content->description(trans('lavero-admin-seo::seo.not_found_desc'));
+
+            $openCount = 0;
+            $totalHits = 0;
+            try {
+                $conn = config('admin.database.connection') ?: config('database.default');
+                if (Schema::connection($conn)->hasTable((new SeoNotFoundLog())->getTable())) {
+                    $openCount = SeoNotFoundLog::where('is_resolved', false)->count();
+                    $totalHits = (int) SeoNotFoundLog::sum('hits');
+                }
+            } catch (\Throwable) {
+            }
+
+            $content->row(view('lavero-admin-seo::partials.not-found-header', [
+                'monitorEnabled' => SeoSetting::getBool('monitor_404_enabled', true),
+                'ignoreAssets'   => SeoSetting::getBool('monitor_404_ignore_assets', true),
+                'openCount'      => $openCount,
+                'totalHits'      => $totalHits,
+            ])->render());
 
             $grid = new Grid(new SeoNotFoundLog());
             $grid->model()->orderByDesc('last_seen_at')->orderByDesc('id');
@@ -59,6 +79,7 @@ class NotFoundController extends Controller
                 $actions->disableEdit();
                 $actions->disableView();
                 $actions->add(new ResolveNotFoundRowAction());
+                $actions->add(new IgnoreNotFoundRowAction());
             });
 
             $grid->tools(function (Grid\Tools $tools) {
@@ -89,14 +110,16 @@ class NotFoundController extends Controller
                 ]);
             });
 
-            $content->body($grid);
+            $content->row($grid);
         });
     }
 
     public function destroy($id)
     {
-        $model = SeoNotFoundLog::findOrFail($id);
-        $model->delete();
+        $ids = array_values(array_filter(array_map('intval', explode(',', (string) $id)), static fn (int $v) => $v > 0));
+        if (!empty($ids)) {
+            SeoNotFoundLog::whereIn('id', $ids)->delete();
+        }
 
         return response()->json([
             'status'  => true,

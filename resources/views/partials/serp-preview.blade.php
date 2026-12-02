@@ -1,4 +1,4 @@
-<div class="border rounded p-3 bg-light" id="seo-serp-preview-box">
+<div class="rounded p-3" id="seo-serp-preview-box" style="background-color: var(--code-bg, #f8fafc); border: 1px solid var(--border-color, #e2e8f0);">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 small text-muted">
         <span>{{ trans('lavero-admin-seo::seo.serp_preview_hint') }}</span>
         <div class="d-flex gap-3">
@@ -6,7 +6,7 @@
             <span>Desc: <strong id="serp-desc-len">0</strong>/160</span>
         </div>
     </div>
-    <div class="bg-white border rounded p-3">
+    <div class="rounded p-3" style="background-color: var(--card-bg, #ffffff); border: 1px solid var(--border-color, #e2e8f0);">
         <div class="small text-success text-truncate" id="serp-preview-url">{{ $siteUrl }}/</div>
         <div class="fs-5 text-primary fw-normal text-truncate" id="serp-preview-title" style="color: #1a0dab !important;">
             {{ $defaultTitle }}

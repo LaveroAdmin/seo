@@ -81,6 +81,7 @@ class OverviewController extends Controller
 
         $seo->reset();
         $meta = $seo->resolve($normalized);
+        $renderedHtml = $seo->render($normalized);
         $seo->reset();
 
         $robotsPath = public_path('robots.txt');
@@ -101,6 +102,8 @@ class OverviewController extends Controller
                 'robots'       => $meta['robots'],
                 'canonical'    => $meta['canonical_url'],
             ],
+            'rendered_html'  => $renderedHtml,
+            'create_redirect_url' => route('seo.redirects.create', ['source_path' => $normalized]),
             'robots_exists'  => $robotsExists,
             'robots_allowed' => $robotsAllowed,
         ]);

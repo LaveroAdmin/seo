@@ -1,8 +1,42 @@
 <style>
-    .seo-settings-card .card-footer {
+    .seo-settings-card {
         margin-bottom: 0 !important;
+        border-radius: 10px;
+    }
+    .seo-settings-card > .card-header {
+        padding: 0.85rem 1.35rem 0;
+        border-bottom: none;
+    }
+    .seo-settings-tabs {
+        gap: 0.25rem;
+        border-bottom: none;
+    }
+    .seo-settings-tabs .nav-link {
+        padding: 0.65rem 1rem;
+        font-weight: 500;
+    }
+    .seo-settings-card > .card-body {
+        padding: 1.35rem 1.5rem;
+        border-top: 1px solid var(--border-color, #e2e8f0);
+    }
+    .seo-settings-card > .card-footer {
+        padding: 1rem 1.5rem;
+        margin-bottom: 0 !important;
+        background-color: var(--card-bg, transparent);
+        border-top: 1px solid var(--border-color, #e2e8f0);
+    }
+    .seo-settings-hint {
+        background-color: var(--code-bg, #f8fafc);
+        border: 1px solid var(--border-color, #e2e8f0);
     }
     @media (max-width: 767.98px) {
+        .seo-settings-card > .card-header {
+            padding: 0.75rem 1rem 0;
+        }
+        .seo-settings-card > .card-body,
+        .seo-settings-card > .card-footer {
+            padding: 1rem;
+        }
         .seo-settings-tabs {
             flex-wrap: nowrap;
             overflow-x: auto;
@@ -14,7 +48,7 @@
 <form action="{{ route('seo.settings.save') }}" method="POST" pjax-container>
     @csrf
     <div class="card seo-settings-card">
-        <div class="card-header pb-0 border-bottom-0">
+        <div class="card-header">
             <ul class="nav nav-tabs seo-settings-tabs" role="tablist">
                 <li class="nav-item" role="presentation">
                     <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#seo-tab-general" type="button" role="tab">
@@ -39,7 +73,7 @@
             </ul>
         </div>
 
-        <div class="card-body border-top">
+        <div class="card-body">
             <div class="tab-content">
                 {{-- General & Meta Defaults --}}
                 <div class="tab-pane fade show active" id="seo-tab-general" role="tabpanel">
@@ -87,23 +121,27 @@
                         </div>
 
                         <div class="col-12 col-md-6">
-                            <div class="form-check form-switch mt-2">
-                                <input class="form-check-input" type="checkbox" id="seo-auto-canonical" name="auto_canonical" value="1" @checked(($settings['auto_canonical'] ?? '1') === '1')>
-                                <label class="form-check-label fw-semibold" for="seo-auto-canonical">{{ trans('lavero-admin-seo::seo.auto_canonical') }}</label>
+                            <div class="p-3 rounded seo-settings-hint h-100">
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" id="seo-auto-canonical" name="auto_canonical" value="1" @checked(($settings['auto_canonical'] ?? '1') === '1')>
+                                    <label class="form-check-label fw-semibold" for="seo-auto-canonical">{{ trans('lavero-admin-seo::seo.auto_canonical') }}</label>
+                                </div>
                             </div>
                         </div>
 
                         <div class="col-12 col-md-6">
-                            <div class="form-check form-switch mt-2">
-                                <input class="form-check-input" type="checkbox" id="seo-auto-inject" name="auto_inject_meta" value="1" @checked(($settings['auto_inject_meta'] ?? '0') === '1')>
-                                <label class="form-check-label fw-semibold" for="seo-auto-inject">{{ trans('lavero-admin-seo::seo.auto_inject_meta') }}</label>
+                            <div class="p-3 rounded seo-settings-hint h-100">
+                                <div class="form-check form-switch mb-1">
+                                    <input class="form-check-input" type="checkbox" id="seo-auto-inject" name="auto_inject_meta" value="1" @checked(($settings['auto_inject_meta'] ?? '0') === '1')>
+                                    <label class="form-check-label fw-semibold" for="seo-auto-inject">{{ trans('lavero-admin-seo::seo.auto_inject_meta') }}</label>
+                                </div>
+                                <div class="form-text mt-0">{{ trans('lavero-admin-seo::seo.auto_inject_meta_help') }}</div>
                             </div>
-                            <div class="form-text">{{ trans('lavero-admin-seo::seo.auto_inject_meta_help') }}</div>
                         </div>
 
                         <div class="col-12">
-                            <div class="alert alert-light border small mb-0">
-                                <strong>Blade:</strong> <code>@@seoMeta</code> · <strong>PHP:</strong> <code>seo()->setTitle('...')->setDescription('...')</code>
+                            <div class="rounded p-3 seo-settings-hint small mb-0">
+                                <strong>Blade:</strong> <code>@@seoMeta</code> &nbsp;·&nbsp; <strong>PHP:</strong> <code>seo()->setTitle('...')->setDescription('...')</code>
                             </div>
                         </div>
                     </div>
@@ -180,15 +218,17 @@
 
                 {{-- 404 Monitor & Sitemap --}}
                 <div class="tab-pane fade" id="seo-tab-technical" role="tabpanel">
-                    <div class="row g-3">
+                    <div class="row g-4">
                         <div class="col-12 col-md-6">
-                            <div class="form-check form-switch mb-2">
-                                <input class="form-check-input" type="checkbox" id="seo-404-enabled" name="monitor_404_enabled" value="1" @checked(($settings['monitor_404_enabled'] ?? '1') === '1')>
-                                <label class="form-check-label fw-semibold" for="seo-404-enabled">{{ trans('lavero-admin-seo::seo.monitor_404_enabled') }}</label>
-                            </div>
-                            <div class="form-check form-switch mb-3">
-                                <input class="form-check-input" type="checkbox" id="seo-404-assets" name="monitor_404_ignore_assets" value="1" @checked(($settings['monitor_404_ignore_assets'] ?? '1') === '1')>
-                                <label class="form-check-label fw-semibold" for="seo-404-assets">{{ trans('lavero-admin-seo::seo.monitor_404_ignore_assets') }}</label>
+                            <div class="p-3 rounded seo-settings-hint mb-3">
+                                <div class="form-check form-switch mb-2">
+                                    <input class="form-check-input" type="checkbox" id="seo-404-enabled" name="monitor_404_enabled" value="1" @checked(($settings['monitor_404_enabled'] ?? '1') === '1')>
+                                    <label class="form-check-label fw-semibold" for="seo-404-enabled">{{ trans('lavero-admin-seo::seo.monitor_404_enabled') }}</label>
+                                </div>
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" id="seo-404-assets" name="monitor_404_ignore_assets" value="1" @checked(($settings['monitor_404_ignore_assets'] ?? '1') === '1')>
+                                    <label class="form-check-label fw-semibold" for="seo-404-assets">{{ trans('lavero-admin-seo::seo.monitor_404_ignore_assets') }}</label>
+                                </div>
                             </div>
                             <label class="form-label fw-semibold">{{ trans('lavero-admin-seo::seo.monitor_404_ignore_paths') }}</label>
                             <textarea name="monitor_404_ignore_paths" rows="5" class="form-control font-monospace">{{ $settings['monitor_404_ignore_paths'] ?? '' }}</textarea>
@@ -196,17 +236,19 @@
                         </div>
 
                         <div class="col-12 col-md-6">
-                            <div class="form-check form-switch mb-2">
-                                <input class="form-check-input" type="checkbox" id="seo-sitemap-enabled" name="sitemap_enabled" value="1" @checked(($settings['sitemap_enabled'] ?? '1') === '1')>
-                                <label class="form-check-label fw-semibold" for="seo-sitemap-enabled">{{ trans('lavero-admin-seo::seo.sitemap_enabled') }}</label>
-                            </div>
-                            <div class="form-check form-switch mb-2">
-                                <input class="form-check-input" type="checkbox" id="seo-sitemap-home" name="sitemap_include_home" value="1" @checked(($settings['sitemap_include_home'] ?? '1') === '1')>
-                                <label class="form-check-label fw-semibold" for="seo-sitemap-home">{{ trans('lavero-admin-seo::seo.sitemap_include_home') }}</label>
-                            </div>
-                            <div class="form-check form-switch mb-3">
-                                <input class="form-check-input" type="checkbox" id="seo-sitemap-meta" name="sitemap_include_meta" value="1" @checked(($settings['sitemap_include_meta'] ?? '1') === '1')>
-                                <label class="form-check-label fw-semibold" for="seo-sitemap-meta">{{ trans('lavero-admin-seo::seo.sitemap_include_meta') }}</label>
+                            <div class="p-3 rounded seo-settings-hint mb-3">
+                                <div class="form-check form-switch mb-2">
+                                    <input class="form-check-input" type="checkbox" id="seo-sitemap-enabled" name="sitemap_enabled" value="1" @checked(($settings['sitemap_enabled'] ?? '1') === '1')>
+                                    <label class="form-check-label fw-semibold" for="seo-sitemap-enabled">{{ trans('lavero-admin-seo::seo.sitemap_enabled') }}</label>
+                                </div>
+                                <div class="form-check form-switch mb-2">
+                                    <input class="form-check-input" type="checkbox" id="seo-sitemap-home" name="sitemap_include_home" value="1" @checked(($settings['sitemap_include_home'] ?? '1') === '1')>
+                                    <label class="form-check-label fw-semibold" for="seo-sitemap-home">{{ trans('lavero-admin-seo::seo.sitemap_include_home') }}</label>
+                                </div>
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" id="seo-sitemap-meta" name="sitemap_include_meta" value="1" @checked(($settings['sitemap_include_meta'] ?? '1') === '1')>
+                                    <label class="form-check-label fw-semibold" for="seo-sitemap-meta">{{ trans('lavero-admin-seo::seo.sitemap_include_meta') }}</label>
+                                </div>
                             </div>
                             <label class="form-label fw-semibold">{{ trans('lavero-admin-seo::seo.sitemap_exclude_paths') }}</label>
                             <textarea name="sitemap_exclude_paths" rows="4" class="form-control font-monospace">{{ $settings['sitemap_exclude_paths'] ?? '' }}</textarea>

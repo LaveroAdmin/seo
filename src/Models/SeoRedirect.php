@@ -54,7 +54,8 @@ class SeoRedirect extends Model
 
         $parsed = parse_url($trimmed, PHP_URL_PATH);
         $raw = $parsed !== null && $parsed !== false ? $parsed : $trimmed;
-        $clean = '/' . ltrim((string) $raw, '/');
+        $decoded = rawurldecode((string) $raw);
+        $clean = '/' . ltrim($decoded, '/');
 
         return $clean !== '/' ? rtrim($clean, '/') : '/';
     }

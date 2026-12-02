@@ -37,6 +37,7 @@ return [
     'inspector_allowed'       => 'Allowed by robots.txt',
     'inspector_disallowed'    => 'Disallowed by robots.txt',
     'inspector_global_fallback' => 'Global Defaults (no URL-specific rule)',
+    'inspector_rendered_tags' => 'Rendered HTML Tags',
 
     // Settings & Global Meta
     'settings_title'          => 'Meta Settings',
@@ -137,6 +138,11 @@ return [
     'clear_resolved'          => 'Clear Resolved',
     'clear_all_404'           => 'Clear All',
     'not_found_cleared'       => '404 log cleared.',
+    'ignore_404_path'         => 'Add path to ignore list',
+    'ignored_404_path'        => 'Path :path added to 404 ignore list.',
+    'monitor_status'          => '404 Monitor',
+    'total_hits_label'        => 'Total Hits',
+    'open_settings'           => 'Settings',
 
     // Sitemap
     'sitemap_title'           => 'Sitemap',
