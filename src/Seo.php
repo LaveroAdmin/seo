@@ -53,7 +53,7 @@ class Seo extends Extension
 
     public static function import(): void
     {
-        parent::createMenu('SEO', 'seo', 'icon-search', 0, [
+        parent::createMenu('SEO', '', 'icon-search', 0, [
             [
                 'title' => 'Overview',
                 'path'  => 'seo',
