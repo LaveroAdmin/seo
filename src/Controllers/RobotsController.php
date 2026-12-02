@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use LaveroAdmin\Admin\Facades\Admin;
 use LaveroAdmin\Admin\Layout\Content;
+use LaveroAdmin\Admin\Seo\Services\RobotsAnalyzer;
 
 class RobotsController extends Controller
 {
@@ -19,6 +20,7 @@ class RobotsController extends Controller
             $path = public_path('robots.txt');
             $exists = is_file($path);
             $robotsContent = $exists ? (string) @file_get_contents($path) : "User-agent: *\nDisallow:\n";
+            $analysis = RobotsAnalyzer::analyze($robotsContent);
 
             $content->body(view('lavero-admin-seo::robots', [
                 'robotsContent' => $robotsContent,
@@ -30,6 +32,7 @@ class RobotsController extends Controller
                 'adminPrefix'   => '/' . trim((string) config('admin.route.prefix', 'admin'), '/'),
                 'publicUrl'     => url('robots.txt'),
                 'sitemapUrl'    => url('sitemap.xml'),
+                'analysis'      => $analysis,
             ])->render());
         });
     }

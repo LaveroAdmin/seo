@@ -1,0 +1,353 @@
+<style>
+    .seo-kpi-card {
+        border-radius: 10px;
+        transition: transform 0.15s ease;
+    }
+    .seo-kpi-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.15rem;
+    }
+    .seo-checklist-item {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--border-color, #e2e8f0);
+    }
+    .seo-checklist-item:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+    @media (max-width: 767.98px) {
+        .seo-inspector-form {
+            flex-direction: column;
+        }
+        .seo-inspector-form .btn {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card seo-kpi-card h-100">
+            <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small mb-1">{{ trans('lavero-admin-seo::seo.stat_redirects') }}</div>
+                    <div class="fs-4 fw-bold">{{ number_format((int) $stats['redirects_active']) }} <span class="fs-6 fw-normal text-muted">/ {{ number_format((int) $stats['redirects_total']) }}</span></div>
+                    <div class="small text-muted">{{ trans('lavero-admin-seo::seo.stat_hits', ['hits' => number_format((int) $stats['redirects_hits'])]) }}</div>
+                </div>
+                <span class="seo-kpi-icon bg-success bg-opacity-10 text-success">
+                    <i class="icon-directions"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card seo-kpi-card h-100">
+            <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small mb-1">{{ trans('lavero-admin-seo::seo.stat_meta') }}</div>
+                    <div class="fs-4 fw-bold">{{ number_format((int) $stats['meta_active']) }}</div>
+                    <div class="small text-muted">
+                        <a href="{{ route('seo.meta.index') }}" class="text-decoration-none">{{ trans('lavero-admin-seo::seo.manage_meta') }} &rarr;</a>
+                    </div>
+                </div>
+                <span class="seo-kpi-icon bg-primary bg-opacity-10 text-primary">
+                    <i class="icon-tags"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card seo-kpi-card h-100">
+            <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small mb-1">{{ trans('lavero-admin-seo::seo.stat_sitemap') }}</div>
+                    <div class="fs-4 fw-bold">{{ number_format((int) $stats['sitemap_urls']) }}</div>
+                    <div class="small text-muted">
+                        <a href="{{ route('seo.sitemap.index') }}" class="text-decoration-none">{{ trans('lavero-admin-seo::seo.manage_sitemap') }} &rarr;</a>
+                    </div>
+                </div>
+                <span class="seo-kpi-icon bg-info bg-opacity-10 text-info">
+                    <i class="icon-sitemap"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card seo-kpi-card h-100">
+            <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small mb-1">{{ trans('lavero-admin-seo::seo.stat_404') }}</div>
+                    <div class="fs-4 fw-bold {{ $stats['not_found_open'] > 0 ? 'text-warning' : '' }}">{{ number_format((int) $stats['not_found_open']) }}</div>
+                    <div class="small text-muted">
+                        <a href="{{ route('seo.404') }}" class="text-decoration-none">{{ trans('lavero-admin-seo::seo.view_404_log') }} &rarr;</a>
+                    </div>
+                </div>
+                <span class="seo-kpi-icon bg-warning bg-opacity-10 text-warning">
+                    <i class="icon-exclamation-triangle"></i>
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <h5 class="card-title mb-0"><i class="icon-check-circle me-2 text-primary"></i>{{ trans('lavero-admin-seo::seo.health_title') }}</h5>
+                <a href="{{ route('seo.settings') }}" class="btn btn-xs btn-outline-secondary">{{ trans('lavero-admin-seo::seo.settings_title') }}</a>
+            </div>
+            <div class="card-body">
+                @php
+                    $hasMeta = trim((string) ($settings['default_title'] ?? '')) !== '' || trim((string) ($settings['site_name'] ?? '')) !== '';
+                    $hasDesc = trim((string) ($settings['default_description'] ?? '')) !== '';
+                    $robotsOk = $robotsExists && empty($robotsAnalysis['blocks_all']) && empty($robotsAnalysis['errors']);
+                    $sitemapOn = !empty($stats['sitemap_enabled']);
+                @endphp
+
+                <div class="seo-checklist-item">
+                    <div>
+                        <div class="fw-semibold">{{ trans('lavero-admin-seo::seo.check_global_meta') }}</div>
+                        <div class="small text-muted">{{ trans('lavero-admin-seo::seo.check_global_meta_desc') }}</div>
+                    </div>
+                    <span class="badge {{ $hasMeta && $hasDesc ? 'bg-success' : 'bg-warning' }}">
+                        {{ $hasMeta && $hasDesc ? trans('lavero-admin-seo::seo.status_ok') : trans('lavero-admin-seo::seo.status_attention') }}
+                    </span>
+                </div>
+
+                <div class="seo-checklist-item">
+                    <div>
+                        <div class="fw-semibold">robots.txt</div>
+                        <div class="small text-muted">
+                            @if(!$robotsExists)
+                                {{ trans('lavero-admin-seo::seo.robots_missing') }}
+                            @elseif(!empty($robotsAnalysis['blocks_all']))
+                                <span class="text-danger fw-semibold">{{ trans('lavero-admin-seo::seo.robots_warning_disallow_all') }}</span>
+                            @else
+                                {{ trans('lavero-admin-seo::seo.check_robots_ok') }}
+                            @endif
+                        </div>
+                    </div>
+                    <a href="{{ route('seo.robots') }}" class="badge text-decoration-none {{ $robotsOk ? 'bg-success' : 'bg-danger' }}">
+                        {{ $robotsOk ? trans('lavero-admin-seo::seo.status_ok') : trans('lavero-admin-seo::seo.status_warning') }}
+                    </a>
+                </div>
+
+                <div class="seo-checklist-item">
+                    <div>
+                        <div class="fw-semibold">sitemap.xml</div>
+                        <div class="small text-muted">{{ trans('lavero-admin-seo::seo.check_sitemap_desc', ['count' => $stats['sitemap_urls']]) }}</div>
+                    </div>
+                    <span class="badge {{ $sitemapOn ? 'bg-success' : 'bg-secondary' }}">
+                        {{ $sitemapOn ? trans('lavero-admin-seo::seo.enabled') : trans('lavero-admin-seo::seo.disabled') }}
+                    </span>
+                </div>
+
+                <div class="seo-checklist-item">
+                    <div>
+                        <div class="fw-semibold">{{ trans('lavero-admin-seo::seo.check_blade_usage') }}</div>
+                        <div class="small text-muted">{{ trans('lavero-admin-seo::seo.check_blade_usage_desc') }}</div>
+                    </div>
+                    <code class="small">@seoMeta</code>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0"><i class="icon-search me-2 text-primary"></i>{{ trans('lavero-admin-seo::seo.inspector_title') }}</h5>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted mb-3">{{ trans('lavero-admin-seo::seo.inspector_desc') }}</p>
+                <form id="seo-inspector-form" class="d-flex gap-2 mb-3 seo-inspector-form">
+                    <input type="text" id="seo-inspector-path" class="form-control" placeholder="/catalog/shoes?utm_source=test" value="/">
+                    <button type="submit" class="btn btn-primary px-4 text-nowrap">
+                        <i class="icon-search me-1"></i>{{ trans('lavero-admin-seo::seo.inspect_btn') }}
+                    </button>
+                </form>
+
+                <div id="seo-inspector-result" class="d-none border rounded p-3 bg-light small">
+                    <div class="mb-2">
+                        <strong>{{ trans('lavero-admin-seo::seo.inspector_path') }}:</strong>
+                        <code id="ins-path"></code>
+                    </div>
+                    <div class="mb-2">
+                        <strong>{{ trans('lavero-admin-seo::seo.redirects') }}:</strong>
+                        <span id="ins-redirect"></span>
+                    </div>
+                    <div class="mb-2">
+                        <strong>robots.txt:</strong>
+                        <span id="ins-robots-file"></span>
+                    </div>
+                    <div class="mb-1">
+                        <strong>{{ trans('lavero-admin-seo::seo.meta_title') }}:</strong>
+                        <span id="ins-meta-rule" class="text-muted"></span>
+                    </div>
+                    <div class="ps-2 border-start border-2 border-primary mt-2">
+                        <div><strong>Title:</strong> <span id="ins-title"></span></div>
+                        <div><strong>Description:</strong> <span id="ins-desc"></span></div>
+                        <div><strong>Robots:</strong> <code id="ins-meta-robots"></code></div>
+                        <div><strong>Canonical:</strong> <span id="ins-canonical" class="text-break"></span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <h5 class="card-title mb-0">{{ trans('lavero-admin-seo::seo.top_redirects') }}</h5>
+                <a href="{{ route('seo.redirects.index') }}" class="btn btn-xs btn-outline-secondary">{{ trans('lavero-admin-seo::seo.view_all') }}</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                        <tr>
+                            <th>{{ trans('lavero-admin-seo::seo.source_path') }}</th>
+                            <th>{{ trans('lavero-admin-seo::seo.target_url') }}</th>
+                            <th class="text-end">{{ trans('lavero-admin-seo::seo.hits') }}</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @forelse($topRedirects as $row)
+                            <tr>
+                                <td><code>{{ $row->source_path }}</code></td>
+                                <td class="text-truncate" style="max-width: 220px;">{{ $row->target_url ?: '410 Gone' }}</td>
+                                <td class="text-end fw-semibold">{{ number_format((int) $row->hits) }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="3" class="text-center text-muted py-3">{{ trans('admin.empty_grid') }}</td>
+                            </tr>
+                        @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <h5 class="card-title mb-0">{{ trans('lavero-admin-seo::seo.top_404') }}</h5>
+                <a href="{{ route('seo.404') }}" class="btn btn-xs btn-outline-secondary">{{ trans('lavero-admin-seo::seo.view_all') }}</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                        <tr>
+                            <th>{{ trans('lavero-admin-seo::seo.source_path') }}</th>
+                            <th class="text-end">{{ trans('lavero-admin-seo::seo.hits') }}</th>
+                            <th class="text-end">{{ trans('lavero-admin-seo::seo.quick_action') }}</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        @forelse($top404 as $row)
+                            <tr>
+                                <td><code>{{ $row->path }}</code></td>
+                                <td class="text-end fw-semibold">{{ number_format((int) $row->hits) }}</td>
+                                <td class="text-end">
+                                    <a href="{{ route('seo.redirects.create', ['source_path' => $row->path]) }}" class="btn btn-xs btn-primary">
+                                        {{ trans('lavero-admin-seo::seo.create_redirect') }}
+                                    </a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="3" class="text-center text-muted py-3">{{ trans('admin.empty_grid') }}</td>
+                            </tr>
+                        @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script data-exec-on-popstate>
+(function () {
+    const form = document.getElementById('seo-inspector-form');
+    if (!form) return;
+
+    const input = document.getElementById('seo-inspector-path');
+    const resultBox = document.getElementById('seo-inspector-result');
+    const inspectUrl = @json(route('seo.inspect'));
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+    const labels = {
+        none: @json(trans('lavero-admin-seo::seo.inspector_no_redirect')),
+        allowed: @json(trans('lavero-admin-seo::seo.inspector_allowed')),
+        disallowed: @json(trans('lavero-admin-seo::seo.inspector_disallowed')),
+        missingRobots: @json(trans('lavero-admin-seo::seo.robots_missing')),
+        globalDefaults: @json(trans('lavero-admin-seo::seo.inspector_global_fallback'))
+    };
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        fetch(inspectUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrf,
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({ path: input.value || '/' })
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            resultBox.classList.remove('d-none');
+            document.getElementById('ins-path').textContent = data.path || '/';
+
+            const redirEl = document.getElementById('ins-redirect');
+            if (data.redirect) {
+                const targetText = data.redirect.target_url ? (' -> ' + data.redirect.target_url) : ' (410 Gone)';
+                redirEl.innerHTML = '<span class="badge bg-info me-1">' + data.redirect.status_code + '</span>' +
+                    '<span class="text-break"></span>';
+                redirEl.lastChild.textContent = data.redirect.source_path + targetText;
+            } else {
+                redirEl.textContent = labels.none;
+            }
+
+            const robotsFileEl = document.getElementById('ins-robots-file');
+            if (!data.robots_exists) {
+                robotsFileEl.innerHTML = '<span class="badge bg-secondary"></span>';
+                robotsFileEl.firstChild.textContent = labels.missingRobots;
+            } else if (data.robots_allowed) {
+                robotsFileEl.innerHTML = '<span class="badge bg-success"></span>';
+                robotsFileEl.firstChild.textContent = labels.allowed;
+            } else {
+                robotsFileEl.innerHTML = '<span class="badge bg-danger"></span>';
+                robotsFileEl.firstChild.textContent = labels.disallowed;
+            }
+
+            const meta = data.meta || {};
+            document.getElementById('ins-meta-rule').textContent = meta.matched_rule ? meta.matched_rule : labels.globalDefaults;
+            document.getElementById('ins-title').textContent = meta.title || '—';
+            document.getElementById('ins-desc').textContent = meta.description || '—';
+            document.getElementById('ins-meta-robots').textContent = meta.robots || '—';
+            document.getElementById('ins-canonical').textContent = meta.canonical || '—';
+        });
+    });
+})();
+</script>

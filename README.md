@@ -1,6 +1,6 @@
 # SEO & Redirects for LaveroAdmin
 
-Manage `301`/`302`/`410` redirects with hit tracking, `robots.txt` editor, and global SEO meta tags.
+Full SEO suite for Laravel & LaveroAdmin: global and per-URL meta tags (OpenGraph, Twitter Cards, Verification, JSON-LD) with live SERP preview, `sitemap.xml` generator, exact/wildcard/regex redirects with CSV import/export, 404 monitor, `robots.txt` analyzer, and local URL inspector.
 
 ## Requirements
 
@@ -15,22 +15,67 @@ php artisan migrate
 php artisan admin:import seo
 ```
 
-Register `RedirectMiddleware` in your `web` middleware group (e.g., `bootstrap/app.php`):
+Register `SeoMiddleware` in your `web` middleware group (e.g., `bootstrap/app.php`):
 
 ```php
 ->withMiddleware(function (Middleware $middleware) {
     $middleware->web(append: [
-        \LaveroAdmin\Admin\Seo\Middleware\RedirectMiddleware::class,
+        \LaveroAdmin\Admin\Seo\Middleware\SeoMiddleware::class,
     ]);
 })
 ```
 
+> `RedirectMiddleware` remains available if you only need redirects without 404 logging or optional meta auto-injection.
+
 ## Features
 
-- `301`/`302`/`410` redirect rules (`seo_redirects` table) with hit counter and `Cache::rememberForever` caching
-- Built-in `robots.txt` editor
-- Global SEO meta settings
+- **SEO Overview & URL Inspector**: KPI counters, health checklist, and local URL diagnostic tester (`SEO -> Overview`)
+- **Global & Per-URL Meta Tags**: `<title>`, `description`, `keywords`, `robots`, `canonical`, OpenGraph, Twitter Cards, Google/Yandex/Bing verification, JSON-LD (`Organization` + page schema) and live SERP snippet preview (`@seoMeta` or `seo()`)
+- **Advanced Redirects**: `301`/`302`/`307`/`308`/`410` rules (`exact`, `wildcard`, `regex`), query string preservation, loop protection, hit counter, CSV export/import
+- **404 Monitor**: Track public missing URLs with noise/bot filtering and 1-click redirect creation
+- **Sitemap (`sitemap.xml`)**: Cached XML generator with manual URLs, dynamic `Seo::registerSitemapSource(...)` hooks, and automatic `<sitemapindex>` chunking
+- **`robots.txt` Editor & Validator**: Live syntax diagnostics, `Disallow: /` indexing warnings, and quick rule insertion
 - Full English and Russian localization
+
+## Frontend Usage
+
+### Blade Directive
+
+Add `@seoMeta` inside `<head>` of your public layout:
+
+```blade
+<head>
+    <meta charset="utf-8">
+    @seoMeta
+</head>
+```
+
+### Runtime API & Eloquent Models
+
+```php
+seo()->setTitle('Catalog')->setDescription('Browse all products');
+
+// Or bind an Eloquent model implementing HasSeo:
+seo()->forModel($post);
+```
+
+Register dynamic model entries for `/sitemap.xml` in `AppServiceProvider::boot()`:
+
+```php
+use LaveroAdmin\Admin\Seo\Seo;
+
+Seo::registerSitemapSource('posts', function () {
+    return \App\Models\Post::query()
+        ->where('is_published', true)
+        ->get()
+        ->map(fn ($post) => [
+            'loc'        => '/blog/' . $post->slug,
+            'lastmod'    => $post->updated_at?->toAtomString(),
+            'changefreq' => 'weekly',
+            'priority'   => 0.7,
+        ]);
+});
+```
 
 ## License
 

@@ -1,0 +1,75 @@
+<?php
+
+namespace LaveroAdmin\Admin\Seo\Controllers;
+
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use LaveroAdmin\Admin\Facades\Admin;
+use LaveroAdmin\Admin\Layout\Content;
+use LaveroAdmin\Admin\Seo\Models\SeoSetting;
+
+class SettingsController extends Controller
+{
+    public function index(): Content
+    {
+        return Admin::content(function (Content $content) {
+            $content->header(trans('lavero-admin-seo::seo.settings_title'));
+            $content->description(trans('lavero-admin-seo::seo.settings_desc'));
+
+            $content->body(view('lavero-admin-seo::settings', [
+                'settings' => SeoSetting::allCached(),
+            ])->render());
+        });
+    }
+
+    public function save(Request $request): RedirectResponse
+    {
+        $boolKeys = [
+            'auto_canonical',
+            'auto_inject_meta',
+            'org_schema_enabled',
+            'monitor_404_enabled',
+            'monitor_404_ignore_assets',
+            'sitemap_enabled',
+            'sitemap_include_home',
+            'sitemap_include_meta',
+        ];
+
+        $textKeys = [
+            'site_name',
+            'title_separator',
+            'title_template',
+            'default_title',
+            'default_description',
+            'default_keywords',
+            'default_robots',
+            'default_og_image',
+            'default_og_type',
+            'twitter_card',
+            'twitter_site',
+            'google_verification',
+            'yandex_verification',
+            'bing_verification',
+            'canonical_base',
+            'org_name',
+            'org_url',
+            'org_logo',
+            'monitor_404_ignore_paths',
+            'sitemap_exclude_paths',
+        ];
+
+        $payload = [];
+        foreach ($textKeys as $key) {
+            $payload[$key] = trim((string) $request->input($key, ''));
+        }
+        foreach ($boolKeys as $key) {
+            $payload[$key] = $request->boolean($key) ? '1' : '0';
+        }
+
+        SeoSetting::setMany($payload);
+        admin_toastr(trans('lavero-admin-seo::seo.settings_saved'), 'success');
+
+        return redirect()->route('seo.settings');
+    }
+}

@@ -2,10 +2,24 @@
 
 namespace LaveroAdmin\Admin\Seo;
 
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use LaveroAdmin\Admin\Seo\Controllers\PublicSitemapController;
+use LaveroAdmin\Admin\Seo\Middleware\RedirectMiddleware;
+use LaveroAdmin\Admin\Seo\Middleware\SeoMiddleware;
+use LaveroAdmin\Admin\Seo\Services\SeoManager;
+use LaveroAdmin\Admin\Seo\Services\SitemapBuilder;
 
 class SeoServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->singleton('lavero.seo', static fn () => new SeoManager());
+        $this->app->alias('lavero.seo', SeoManager::class);
+        $this->app->singleton(SitemapBuilder::class, static fn () => new SitemapBuilder());
+    }
+
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
@@ -13,5 +27,47 @@ class SeoServiceProvider extends ServiceProvider
         $this->loadTranslationsFrom(__DIR__ . '/../resources/lang', 'lavero-admin-seo');
 
         Seo::boot();
+
+        $this->registerPublicSitemapRoutes();
+        $this->registerMiddlewareAliases();
+        $this->registerBladeDirectives();
+    }
+
+    protected function registerPublicSitemapRoutes(): void
+    {
+        if (!$this->app->bound('router') || $this->app->routesAreCached()) {
+            return;
+        }
+
+        Route::middleware('web')->group(function () {
+            Route::get('sitemap.xml', [PublicSitemapController::class, 'index'])
+                ->name('seo.public.sitemap');
+
+            Route::get('sitemap-{page}.xml', [PublicSitemapController::class, 'page'])
+                ->whereNumber('page')
+                ->name('seo.public.sitemap.page');
+        });
+    }
+
+    protected function registerMiddlewareAliases(): void
+    {
+        if (!$this->app->bound('router')) {
+            return;
+        }
+
+        $router = $this->app['router'];
+        $router->aliasMiddleware('seo', SeoMiddleware::class);
+        $router->aliasMiddleware('seo.redirects', RedirectMiddleware::class);
+    }
+
+    protected function registerBladeDirectives(): void
+    {
+        if (!$this->app->bound('blade.compiler')) {
+            return;
+        }
+
+        Blade::directive('seoMeta', static function () {
+            return "<?php echo app('lavero.seo')->render(); ?>";
+        });
     }
 }

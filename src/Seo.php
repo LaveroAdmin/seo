@@ -2,9 +2,11 @@
 
 namespace LaveroAdmin\Admin\Seo;
 
+use Closure;
 use Illuminate\Routing\Router;
 use LaveroAdmin\Admin\Admin;
 use LaveroAdmin\Admin\Extension;
+use LaveroAdmin\Admin\Seo\Services\SitemapBuilder;
 
 class Seo extends Extension
 {
@@ -14,12 +16,38 @@ class Seo extends Extension
         Admin::extend('seo', __CLASS__);
     }
 
+    /**
+     * Convenience proxy for registering dynamic sitemap.xml URL sources.
+     */
+    public static function registerSitemapSource(string $key, Closure $resolver): void
+    {
+        SitemapBuilder::registerSource($key, $resolver);
+    }
+
     protected static function registerRoutes(): void
     {
         parent::routes(function (Router $router) {
+            $router->get('seo', 'LaveroAdmin\Admin\Seo\Controllers\OverviewController@index')->name('seo.overview');
+            $router->post('seo/inspect', 'LaveroAdmin\Admin\Seo\Controllers\OverviewController@inspect')->name('seo.inspect');
+
+            $router->get('seo/settings', 'LaveroAdmin\Admin\Seo\Controllers\SettingsController@index')->name('seo.settings');
+            $router->post('seo/settings', 'LaveroAdmin\Admin\Seo\Controllers\SettingsController@save')->name('seo.settings.save');
+
+            $router->resource('seo/meta', 'LaveroAdmin\Admin\Seo\Controllers\MetaController', ['as' => 'seo']);
+
+            $router->get('seo/redirects/export', 'LaveroAdmin\Admin\Seo\Controllers\RedirectController@export')->name('seo.redirects.export');
+            $router->post('seo/redirects/import', 'LaveroAdmin\Admin\Seo\Controllers\RedirectController@import')->name('seo.redirects.import');
+            $router->resource('seo/redirects', 'LaveroAdmin\Admin\Seo\Controllers\RedirectController', ['as' => 'seo']);
+
+            $router->get('seo/404', 'LaveroAdmin\Admin\Seo\Controllers\NotFoundController@index')->name('seo.404');
+            $router->post('seo/404/clear', 'LaveroAdmin\Admin\Seo\Controllers\NotFoundController@clear')->name('seo.404.clear');
+            $router->delete('seo/404/{id}', 'LaveroAdmin\Admin\Seo\Controllers\NotFoundController@destroy')->name('seo.404.destroy');
+
+            $router->post('seo/sitemap/rebuild', 'LaveroAdmin\Admin\Seo\Controllers\SitemapController@rebuild')->name('seo.sitemap.rebuild');
+            $router->resource('seo/sitemap', 'LaveroAdmin\Admin\Seo\Controllers\SitemapController', ['as' => 'seo']);
+
             $router->get('seo/robots', 'LaveroAdmin\Admin\Seo\Controllers\RobotsController@index')->name('seo.robots');
             $router->post('seo/robots', 'LaveroAdmin\Admin\Seo\Controllers\RobotsController@save')->name('seo.robots.save');
-            $router->resource('seo/redirects', 'LaveroAdmin\Admin\Seo\Controllers\RedirectController', ['as' => 'seo']);
         });
     }
 
@@ -27,10 +55,40 @@ class Seo extends Extension
     {
         parent::createMenu('SEO', 'seo', 'icon-search', 0, [
             [
+                'title' => 'Overview',
+                'path'  => 'seo',
+                'uri'   => 'seo',
+                'icon'  => 'icon-tachometer-alt',
+            ],
+            [
+                'title' => 'Meta Settings',
+                'path'  => 'seo/settings',
+                'uri'   => 'seo/settings',
+                'icon'  => 'icon-cog',
+            ],
+            [
+                'title' => 'Page Meta',
+                'path'  => 'seo/meta',
+                'uri'   => 'seo/meta',
+                'icon'  => 'icon-tags',
+            ],
+            [
                 'title' => 'Redirects',
                 'path'  => 'seo/redirects',
                 'uri'   => 'seo/redirects',
                 'icon'  => 'icon-directions',
+            ],
+            [
+                'title' => '404 Monitor',
+                'path'  => 'seo/404',
+                'uri'   => 'seo/404',
+                'icon'  => 'icon-exclamation-triangle',
+            ],
+            [
+                'title' => 'Sitemap',
+                'path'  => 'seo/sitemap',
+                'uri'   => 'seo/sitemap',
+                'icon'  => 'icon-sitemap',
             ],
             [
                 'title' => 'robots.txt',

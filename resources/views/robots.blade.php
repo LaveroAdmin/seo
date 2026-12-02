@@ -52,9 +52,30 @@
                 </div>
             @endif
 
+            <div id="seo-robots-diagnostics">
+                @if(!empty($analysis['errors']))
+                    <div class="alert alert-danger small mb-2">
+                        <ul class="mb-0 ps-3">
+                            @foreach($analysis['errors'] as $err)
+                                <li>{{ $err }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+                @if(!empty($analysis['warnings']))
+                    <div class="alert alert-{{ !empty($analysis['blocks_all']) ? 'danger' : 'warning' }} small mb-3">
+                        <ul class="mb-0 ps-3">
+                            @foreach($analysis['warnings'] as $warn)
+                                <li>{{ $warn }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+            </div>
+
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-                <div class="small text-muted">{{ trans('lavero-admin-seo::seo.robots_presets') }}:</div>
-                <div class="d-flex flex-wrap gap-1">
+                <div class="d-flex flex-wrap align-items-center gap-1">
+                    <span class="small text-muted me-1">{{ trans('lavero-admin-seo::seo.robots_presets') }}:</span>
                     <button type="button" class="btn btn-xs btn-outline-secondary seo-robots-preset" data-preset="default">
                         {{ trans('lavero-admin-seo::seo.preset_recommended') }}
                     </button>
@@ -63,6 +84,19 @@
                     </button>
                     <button type="button" class="btn btn-xs btn-outline-secondary seo-robots-preset" data-preset="disallow_all">
                         {{ trans('lavero-admin-seo::seo.preset_disallow_all') }}
+                    </button>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-1">
+                    <span class="small text-muted me-1">{{ trans('lavero-admin-seo::seo.robots_insert_rule') }}:</span>
+                    <button type="button" class="btn btn-xs btn-outline-secondary seo-robots-append" data-snippet="Disallow: {{ $adminPrefix }}/">
+                        + Disallow {{ $adminPrefix }}
+                    </button>
+                    <button type="button" class="btn btn-xs btn-outline-secondary seo-robots-append" data-snippet="Disallow: /*?*">
+                        + Disallow /*?*
+                    </button>
+                    <button type="button" class="btn btn-xs btn-outline-secondary seo-robots-append" data-snippet="Sitemap: {{ $sitemapUrl }}">
+                        + Sitemap
                     </button>
                 </div>
             </div>
@@ -88,6 +122,7 @@
 <script data-exec-on-popstate>
 (function () {
     const textarea = document.getElementById('seo-robots-textarea');
+    const diagnostics = document.getElementById('seo-robots-diagnostics');
     if (!textarea) return;
 
     const presets = {
@@ -96,14 +131,78 @@
         disallow_all: "User-agent: *\nDisallow: /\n"
     };
 
+    const messages = {
+        blocksAll: @json(trans('lavero-admin-seo::seo.robots_warning_disallow_all')),
+        noSitemap: @json(trans('lavero-admin-seo::seo.robots_warning_no_sitemap'))
+    };
+
+    function runLiveCheck() {
+        if (!diagnostics) return;
+        const lines = textarea.value.split(/\r?\n/);
+        let inStarAgent = false;
+        let blocksAll = false;
+        let hasSitemap = false;
+        let hasDirectives = false;
+
+        lines.forEach(function (raw) {
+            const clean = raw.replace(/#.*$/, '').trim();
+            if (!clean || !clean.includes(':')) return;
+            hasDirectives = true;
+            const idx = clean.indexOf(':');
+            const dir = clean.slice(0, idx).trim().toLowerCase();
+            const val = clean.slice(idx + 1).trim();
+            if (dir === 'user-agent') {
+                inStarAgent = (val === '*');
+            } else if (dir === 'disallow' && val === '/' && inStarAgent) {
+                blocksAll = true;
+            } else if (dir === 'sitemap' && val !== '') {
+                hasSitemap = true;
+            }
+        });
+
+        const alerts = [];
+        if (blocksAll) {
+            alerts.push('<div class="alert alert-danger small mb-2"><i class="icon-exclamation-triangle me-1"></i><span></span></div>');
+        }
+        if (hasDirectives && !hasSitemap) {
+            alerts.push('<div class="alert alert-warning small mb-3"><i class="icon-info-circle me-1"></i><span></span></div>');
+        }
+
+        diagnostics.innerHTML = alerts.join('');
+        const spans = diagnostics.querySelectorAll('span');
+        let idx = 0;
+        if (blocksAll && spans[idx]) {
+            spans[idx++].textContent = messages.blocksAll;
+        }
+        if (hasDirectives && !hasSitemap && spans[idx]) {
+            spans[idx].textContent = messages.noSitemap;
+        }
+    }
+
     document.querySelectorAll('.seo-robots-preset').forEach(function (btn) {
         btn.addEventListener('click', function () {
             const key = this.dataset.preset;
             if (presets[key]) {
                 textarea.value = presets[key];
                 textarea.focus();
+                runLiveCheck();
             }
         });
     });
+
+    document.querySelectorAll('.seo-robots-append').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const snippet = this.dataset.snippet || '';
+            if (!snippet) return;
+            if (textarea.value.indexOf(snippet) === -1) {
+                const prefix = textarea.value !== '' && !textarea.value.endsWith('\n') ? '\n' : '';
+                textarea.value += prefix + snippet + '\n';
+            }
+            textarea.focus();
+            runLiveCheck();
+        });
+    });
+
+    textarea.addEventListener('input', runLiveCheck);
 })();
 </script>

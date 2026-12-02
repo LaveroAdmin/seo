@@ -1,8 +1,8 @@
 {
     "name": "laveroadmin/seo",
-    "description": "SEO redirects manager (301/302/410), robots.txt editor, and global meta settings for LaveroAdmin.",
+    "description": "Complete SEO suite for LaveroAdmin: global & per-URL meta tags (OG/Twitter/JSON-LD), sitemap.xml builder, wildcard/regex redirects, 404 monitor, and robots.txt analyzer.",
     "type": "library",
-    "keywords": ["lavero-admin", "laveroadmin", "seo", "redirects", "robots"],
+    "keywords": ["lavero-admin", "laveroadmin", "seo", "redirects", "robots", "sitemap", "meta-tags", "open-graph"],
     "license": "MIT",
     "authors": [
         {
@@ -17,7 +17,10 @@
     "autoload": {
         "psr-4": {
             "LaveroAdmin\\Admin\\Seo\\": "src/"
-        }
+        },
+        "files": [
+            "src/helpers.php"
+        ]
     },
     "extra": {
         "laravel": {
