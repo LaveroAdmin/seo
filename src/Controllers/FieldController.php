@@ -103,7 +103,8 @@ class FieldController extends AdminController
             ->rows(3)
             ->help(trans('lavero-admin-seo::seo.field_options_help'));
 
-        $form->text('placeholder', trans('lavero-admin-seo::seo.field_placeholder'));
+        $form->text('placeholder', trans('lavero-admin-seo::seo.field_placeholder'))
+            ->resetElementClassName('placeholder', 'seo-field-placeholder');
         $form->text('help_text', trans('lavero-admin-seo::seo.field_help_text'));
 
         $form->divider(trans('lavero-admin-seo::seo.meta_tag_output'));

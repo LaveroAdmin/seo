@@ -4,8 +4,8 @@ namespace LaveroAdmin\Admin\Seo\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
+use LaveroAdmin\Admin\Seo\Services\SitemapBuilder;
 
 class SeoModelMeta extends Model
 {
@@ -157,6 +157,8 @@ class SeoModelMeta extends Model
             static::where('seoable_type', $model->getMorphClass())
                 ->where('seoable_id', (string) $model->getKey())
                 ->delete();
+
+            SitemapBuilder::flushCache();
         } catch (\Throwable) {
         }
     }
@@ -164,10 +166,7 @@ class SeoModelMeta extends Model
     protected static function booted(): void
     {
         $flush = static function (): void {
-            try {
-                Cache::forget('lavero_seo_sitemap_v1');
-            } catch (\Throwable) {
-            }
+            SitemapBuilder::flushCache();
         };
 
         static::saved($flush);

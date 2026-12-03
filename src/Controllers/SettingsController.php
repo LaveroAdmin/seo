@@ -29,6 +29,7 @@ class SettingsController extends Controller
             'auto_canonical',
             'auto_inject_meta',
             'org_schema_enabled',
+            'website_schema_enabled',
             'monitor_404_enabled',
             'monitor_404_ignore_assets',
             'sitemap_enabled',
@@ -55,6 +56,7 @@ class SettingsController extends Controller
             'org_name',
             'org_url',
             'org_logo',
+            'website_search_url',
             'monitor_404_ignore_paths',
             'sitemap_exclude_paths',
         ];

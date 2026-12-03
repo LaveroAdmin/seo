@@ -32,6 +32,13 @@ class SeoManager
      */
     protected array $extra = [];
 
+    /**
+     * Runtime hreflang alternate URLs keyed by language/region code.
+     *
+     * @var array<string, string>
+     */
+    protected array $alternates = [];
+
     protected ?string $modelClass = null;
 
     protected bool $rendered = false;
@@ -144,6 +151,133 @@ class SeoManager
         return $this;
     }
 
+    /**
+     * Set hreflang alternate links (e.g. ['en' => '/en/post', 'ru' => '/ru/post', 'x-default' => '/post']).
+     *
+     * @param array<string, string> $alternates
+     */
+    public function setAlternates(array $alternates): self
+    {
+        foreach ($alternates as $lang => $url) {
+            $code = trim((string) $lang);
+            $href = trim((string) $url);
+            if ($code !== '' && $href !== '') {
+                $this->alternates[$code] = $href;
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * Add a BreadcrumbList JSON-LD schema.
+     *
+     * @param array<int, array{name: string, url?: string}> $items
+     */
+    public function addBreadcrumbSchema(array $items): self
+    {
+        $listItems = [];
+        $pos = 1;
+        $settings = SeoSetting::allCached();
+
+        foreach ($items as $item) {
+            $name = trim((string) ($item['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+            $entry = [
+                '@type'    => 'ListItem',
+                'position' => $pos++,
+                'name'     => $name,
+            ];
+            $itemUrl = trim((string) ($item['url'] ?? ''));
+            if ($itemUrl !== '') {
+                $entry['item'] = $this->absolutizeUrl($itemUrl, $settings);
+            }
+            $listItems[] = $entry;
+        }
+
+        if (!empty($listItems)) {
+            $this->addSchema([
+                '@context'        => 'https://schema.org',
+                '@type'           => 'BreadcrumbList',
+                'itemListElement' => $listItems,
+            ]);
+        }
+
+        return $this;
+    }
+
+    /**
+     * Add an Article / BlogPosting JSON-LD schema.
+     *
+     * @param array<string, mixed> $article
+     */
+    public function addArticleSchema(array $article): self
+    {
+        $settings = SeoSetting::allCached();
+        $schema = [
+            '@context' => 'https://schema.org',
+            '@type'    => (string) ($article['type'] ?? 'Article'),
+            'headline' => (string) ($article['headline'] ?? $article['title'] ?? ''),
+        ];
+
+        if (!empty($article['description'])) {
+            $schema['description'] = (string) $article['description'];
+        }
+        if (!empty($article['url'])) {
+            $schema['mainEntityOfPage'] = $this->absolutizeUrl((string) $article['url'], $settings);
+        }
+        if (!empty($article['image'])) {
+            $schema['image'] = $this->absolutizeUrl((string) $article['image'], $settings);
+        }
+        if (!empty($article['datePublished'])) {
+            $schema['datePublished'] = (string) $article['datePublished'];
+        }
+        if (!empty($article['dateModified'])) {
+            $schema['dateModified'] = (string) $article['dateModified'];
+        }
+        if (!empty($article['author'])) {
+            $schema['author'] = is_array($article['author'])
+                ? $article['author']
+                : ['@type' => 'Person', 'name' => (string) $article['author']];
+        }
+
+        return $this->addSchema($schema);
+    }
+
+    /**
+     * Add a WebSite JSON-LD schema (optionally with SearchAction).
+     */
+    public function addWebSiteSchema(?string $name = null, ?string $url = null, ?string $searchTarget = null): self
+    {
+        $settings = SeoSetting::allCached();
+        $siteName = trim((string) ($name ?? $settings['site_name'] ?? config('app.name', '')));
+        $siteUrl = $this->absolutizeUrl((string) ($url ?: '/'), $settings);
+
+        if ($siteName === '' || $siteUrl === '') {
+            return $this;
+        }
+
+        $schema = [
+            '@context' => 'https://schema.org',
+            '@type'    => 'WebSite',
+            'name'     => $siteName,
+            'url'      => $siteUrl,
+        ];
+
+        $target = trim((string) ($searchTarget ?? ''));
+        if ($target !== '') {
+            $schema['potentialAction'] = [
+                '@type'       => 'SearchAction',
+                'target'      => $this->absolutizeUrl($target, $settings),
+                'query-input' => 'required name=search_term_string',
+            ];
+        }
+
+        return $this->addSchema($schema);
+    }
+
     public function isRendered(): bool
     {
         return $this->rendered;
@@ -159,6 +293,7 @@ class SeoManager
         $this->runtime = [];
         $this->schemas = [];
         $this->extra = [];
+        $this->alternates = [];
         $this->modelClass = null;
         $this->rendered = false;
     }
@@ -282,6 +417,16 @@ class SeoManager
         }
         if ($data['canonical_url'] !== '' && !in_array('canonical', $skip, true)) {
             $lines[] = '<link rel="canonical" href="' . e($data['canonical_url']) . '">';
+        }
+
+        if (!empty($this->alternates)) {
+            $settings = SeoSetting::allCached();
+            foreach ($this->alternates as $lang => $href) {
+                $absHref = $this->absolutizeUrl($href, $settings);
+                if ($absHref !== '') {
+                    $lines[] = '<link rel="alternate" hreflang="' . e($lang) . '" href="' . e($absHref) . '">';
+                }
+            }
         }
 
         $verificationMap = [
@@ -530,6 +675,27 @@ class SeoManager
                     $orgSchema['logo'] = $this->absolutizeUrl((string) $settings['org_logo'], $settings);
                 }
                 $result[] = $orgSchema;
+            }
+        }
+
+        if (!in_array(strtolower((string) ($settings['website_schema_enabled'] ?? '0')), ['0', 'false', 'off', ''], true)) {
+            $wsName = trim((string) ($settings['site_name'] ?? config('app.name', '')));
+            if ($wsName !== '') {
+                $wsSchema = [
+                    '@context' => 'https://schema.org',
+                    '@type'    => 'WebSite',
+                    'name'     => $wsName,
+                    'url'      => $this->absolutizeUrl('/', $settings),
+                ];
+                $searchUrl = trim((string) ($settings['website_search_url'] ?? ''));
+                if ($searchUrl !== '') {
+                    $wsSchema['potentialAction'] = [
+                        '@type'       => 'SearchAction',
+                        'target'      => $this->absolutizeUrl($searchUrl, $settings),
+                        'query-input' => 'required name=search_term_string',
+                    ];
+                }
+                $result[] = $wsSchema;
             }
         }
 

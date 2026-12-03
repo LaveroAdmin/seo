@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Schema;
 use LaveroAdmin\Admin\Facades\Admin;
 use LaveroAdmin\Admin\Layout\Content;
 use LaveroAdmin\Admin\Seo\Models\SeoMeta;
+use LaveroAdmin\Admin\Seo\Models\SeoModelMeta;
 use LaveroAdmin\Admin\Seo\Models\SeoNotFoundLog;
 use LaveroAdmin\Admin\Seo\Models\SeoRedirect;
 use LaveroAdmin\Admin\Seo\Models\SeoSetting;
@@ -40,6 +41,7 @@ class OverviewController extends Controller
 
             $content->body(view('lavero-admin-seo::overview', [
                 'stats'          => $stats,
+                'audit'          => $this->gatherAudit(),
                 'settings'       => $settings,
                 'robotsExists'   => $robotsExists,
                 'robotsAnalysis' => $robotsAnalysis,
@@ -150,6 +152,85 @@ class OverviewController extends Controller
         }
 
         return $stats;
+    }
+
+    /**
+     * Audit Page Meta and Model Meta records for duplicates, missing fields, and length issues.
+     *
+     * @return array<string, int>
+     */
+    protected function gatherAudit(): array
+    {
+        $audit = [
+            'duplicate_titles'       => 0,
+            'duplicate_descriptions' => 0,
+            'long_titles'            => 0,
+            'long_descriptions'      => 0,
+            'missing_descriptions'   => 0,
+            'noindex_count'          => 0,
+        ];
+
+        $conn = config('admin.database.connection') ?: config('database.default');
+        $titles = [];
+        $descriptions = [];
+
+        $inspectRow = static function (?string $title, ?string $desc, ?string $robots) use (&$audit, &$titles, &$descriptions): void {
+            $t = trim((string) ($title ?? ''));
+            $d = trim((string) ($desc ?? ''));
+            $r = strtolower(trim((string) ($robots ?? '')));
+
+            if ($t !== '') {
+                $keyT = mb_strtolower($t);
+                $titles[$keyT] = ($titles[$keyT] ?? 0) + 1;
+                if (mb_strlen($t) > 65) {
+                    $audit['long_titles']++;
+                }
+            }
+
+            if ($d !== '') {
+                $keyD = mb_strtolower($d);
+                $descriptions[$keyD] = ($descriptions[$keyD] ?? 0) + 1;
+                if (mb_strlen($d) > 165) {
+                    $audit['long_descriptions']++;
+                }
+            } else {
+                $audit['missing_descriptions']++;
+            }
+
+            if (str_contains($r, 'noindex')) {
+                $audit['noindex_count']++;
+            }
+        };
+
+        try {
+            $metaTable = (new SeoMeta())->getTable();
+            if (Schema::connection($conn)->hasTable($metaTable)) {
+                foreach (SeoMeta::where('is_active', true)->get(['title', 'description', 'robots']) as $row) {
+                    $inspectRow($row->title, $row->description, $row->robots);
+                }
+            }
+
+            $modelMetaTable = (new SeoModelMeta())->getTable();
+            if (Schema::connection($conn)->hasTable($modelMetaTable)) {
+                foreach (SeoModelMeta::all(['title', 'description', 'robots']) as $row) {
+                    $inspectRow($row->title, $row->description, $row->robots);
+                }
+            }
+        } catch (\Throwable) {
+        }
+
+        foreach ($titles as $cnt) {
+            if ($cnt > 1) {
+                $audit['duplicate_titles'] += ($cnt - 1);
+            }
+        }
+        foreach ($descriptions as $cnt) {
+            if ($cnt > 1) {
+                $audit['duplicate_descriptions'] += ($cnt - 1);
+            }
+        }
+
+        return $audit;
     }
 
     protected function getTopRedirects()

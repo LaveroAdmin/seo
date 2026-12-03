@@ -87,10 +87,20 @@ Included standard fields in `$form->seo()` and Detail (`Show`) out of the box (s
 - **OpenGraph & Schema:** `og_title`, `og_description`, `og_image`, `og_type`, `schema_json` (JSON-LD)
 - **Sitemap:** `sitemap_include`, `sitemap_changefreq`, `sitemap_priority`
 
-3. In your public controller, bind the model:
+3. In your public controller, bind the model, `hreflang` alternates, and Schema.org JSON-LD helpers:
 
 ```php
-seo()->forModel($post);
+seo()
+    ->forModel($post)
+    ->setAlternates(['en' => '/en/blog/' . $post->slug, 'ru' => '/ru/blog/' . $post->slug])
+    ->addBreadcrumbSchema([
+        ['name' => 'Home', 'url' => '/'],
+        ['name' => $post->title],
+    ])
+    ->addArticleSchema([
+        'headline'      => $post->title,
+        'datePublished' => $post->published_at?->toAtomString(),
+    ]);
 ```
 
 4. Add extra SEO fields at any time from **SEO -> SEO Fields** (or via `Seo::registerMetaField(...)`) without altering any database tables:
@@ -105,22 +115,17 @@ Seo::registerMetaField('author', [
 ]);
 ```
 
-Register dynamic model entries for `/sitemap.xml` in `AppServiceProvider::boot()`:
+Register dynamic model entries for `/sitemap.xml` in `AppServiceProvider::boot()` (automatically respects `seo_model_meta` `sitemap_include`, `noindex`, `priority`, and `changefreq`):
 
 ```php
 use LaveroAdmin\Admin\Seo\Seo;
 
-Seo::registerSitemapSource('posts', function () {
-    return \App\Models\Post::query()
-        ->where('is_published', true)
-        ->get()
-        ->map(fn ($post) => [
-            'loc'        => '/blog/' . $post->slug,
-            'lastmod'    => $post->updated_at?->toAtomString(),
-            'changefreq' => 'weekly',
-            'priority'   => 0.7,
-        ]);
-});
+Seo::registerModelSitemap(
+    'posts',
+    \App\Models\Post::class,
+    fn ($post) => '/blog/' . $post->slug,
+    fn ($query) => $query->where('is_published', true)
+);
 ```
 
 ## License

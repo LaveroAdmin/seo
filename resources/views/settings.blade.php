@@ -218,6 +218,20 @@
                             <label class="form-label fw-semibold">{{ trans('lavero-admin-seo::seo.org_logo') }}</label>
                             <input type="text" name="org_logo" class="form-control" value="{{ $settings['org_logo'] ?? '' }}" placeholder="/storage/logo.png">
                         </div>
+
+                        <div class="col-12">
+                            <hr class="my-2">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="seo-website-schema" name="website_schema_enabled" value="1" @checked(($settings['website_schema_enabled'] ?? '0') === '1')>
+                                <label class="form-check-label fw-semibold" for="seo-website-schema">{{ trans('lavero-admin-seo::seo.website_schema_enabled') }}</label>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ trans('lavero-admin-seo::seo.website_search_url') }}</label>
+                            <input type="text" name="website_search_url" class="form-control font-monospace" value="{{ $settings['website_search_url'] ?? '' }}" placeholder="/search?q={search_term_string}">
+                            <div class="form-text">{{ trans('lavero-admin-seo::seo.website_search_url_help') }}</div>
+                        </div>
                     </div>
                 </div>
 

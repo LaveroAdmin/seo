@@ -8,6 +8,7 @@ use Illuminate\Support\MessageBag;
 use LaveroAdmin\Admin\Controllers\AdminController;
 use LaveroAdmin\Admin\Form;
 use LaveroAdmin\Admin\Grid;
+use LaveroAdmin\Admin\Seo\Models\SeoNotFoundLog;
 use LaveroAdmin\Admin\Seo\Models\SeoRedirect;
 use LaveroAdmin\Admin\Show;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -163,6 +164,25 @@ class RedirectController extends AdminController
                 return back()->withInput()->withErrors(new MessageBag([
                     'target_url' => trans('lavero-admin-seo::seo.redirect_loop_detected'),
                 ]));
+            }
+        });
+
+        $form->saved(function (Form $form) {
+            $redirect = $form->model();
+            if (!$redirect instanceof SeoRedirect || !$redirect->exists) {
+                return;
+            }
+
+            try {
+                if ($redirect->match_type === SeoRedirect::MATCH_EXACT && $redirect->source_path !== '') {
+                    SeoNotFoundLog::where('path', $redirect->source_path)
+                        ->where('is_resolved', false)
+                        ->update([
+                            'is_resolved' => true,
+                            'redirect_id' => $redirect->id,
+                        ]);
+                }
+            } catch (\Throwable) {
             }
         });
 

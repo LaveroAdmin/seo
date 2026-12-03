@@ -248,6 +248,29 @@
                     </div>
                     <code class="small">@@seoMeta</code>
                 </div>
+
+                @if(isset($audit))
+                    <div class="seo-checklist-item">
+                        <div>
+                            <div class="fw-semibold">{{ trans('lavero-admin-seo::seo.audit_title') }}</div>
+                            <div class="small text-muted">
+                                {{ trans('lavero-admin-seo::seo.audit_summary', [
+                                    'dup_t' => $audit['duplicate_titles'],
+                                    'dup_d' => $audit['duplicate_descriptions'],
+                                    'long_t' => $audit['long_titles'],
+                                    'missing_d' => $audit['missing_descriptions'],
+                                    'noindex' => $audit['noindex_count'],
+                                ]) }}
+                            </div>
+                        </div>
+                        @php
+                            $auditIssues = $audit['duplicate_titles'] + $audit['duplicate_descriptions'] + $audit['long_titles'] + $audit['long_descriptions'] + $audit['missing_descriptions'];
+                        @endphp
+                        <a href="{{ route('seo.model-meta.index') }}" class="badge text-decoration-none {{ $auditIssues === 0 ? 'bg-success' : 'bg-warning text-dark' }}">
+                            {{ $auditIssues === 0 ? trans('lavero-admin-seo::seo.status_ok') : $auditIssues }}
+                        </a>
+                    </div>
+                @endif
             </div>
         </div>
     </div>

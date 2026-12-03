@@ -5,6 +5,8 @@ namespace LaveroAdmin\Admin\Seo;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use LaveroAdmin\Admin\Admin;
 use LaveroAdmin\Admin\Extension;
 use LaveroAdmin\Admin\Form;
@@ -28,6 +30,16 @@ class Seo extends Extension
     public static function registerSitemapSource(string $key, Closure $resolver): void
     {
         SitemapBuilder::registerSource($key, $resolver);
+    }
+
+    /**
+     * Register an Eloquent model for sitemap.xml with automatic seo_model_meta filtering (sitemap_include, noindex, priority).
+     *
+     * @param class-string<Model> $modelClass
+     */
+    public static function registerModelSitemap(string $key, string $modelClass, Closure $urlResolver, ?Closure $queryModifier = null): void
+    {
+        SitemapBuilder::registerModelSource($key, $modelClass, $urlResolver, $queryModifier);
     }
 
     /**
@@ -98,7 +110,67 @@ class Seo extends Extension
             return '<div class="d-inline-flex flex-wrap gap-1">' . implode('', $badges) . '</div>';
         });
 
+        if ($model instanceof Model) {
+            $grid->filter(static function (Grid\Filter $filter) use ($model): void {
+                static::attachGridFilter($filter, $model);
+            });
+        }
+
         return $grid;
+    }
+
+    /**
+     * Register quick SEO status filter scopes (missing SEO, noindex, excluded from sitemap) on a Grid\Filter.
+     */
+    public static function attachGridFilter(Grid\Filter $filter, ?Model $model = null): void
+    {
+        $eloquent = $model ?? $filter->getModel()->getModel();
+        if (!$eloquent instanceof Model) {
+            return;
+        }
+
+        $metaInstance = new SeoModelMeta();
+        $metaTable = $metaInstance->getTable();
+        $metaConn = $metaInstance->getConnectionName();
+        $morphType = $eloquent->getMorphClass();
+        $modelTable = $eloquent->getTable();
+        $modelKey = $eloquent->getKeyName();
+
+        try {
+            if (!Schema::connection($metaConn)->hasTable($metaTable)) {
+                return;
+            }
+        } catch (\Throwable) {
+            return;
+        }
+
+        $filter->scope('seo_missing', trans('lavero-admin-seo::seo.filter_seo_missing'))
+            ->whereNotExists(static function ($q) use ($metaTable, $morphType, $modelTable, $modelKey): void {
+                $q->select(DB::raw(1))
+                    ->from($metaTable)
+                    ->whereColumn("{$metaTable}.seoable_id", DB::raw("CAST({$modelTable}.{$modelKey} AS CHAR)"))
+                    ->where("{$metaTable}.seoable_type", $morphType)
+                    ->whereNotNull("{$metaTable}.title")
+                    ->where("{$metaTable}.title", '<>', '');
+            });
+
+        $filter->scope('seo_noindex', trans('lavero-admin-seo::seo.filter_seo_noindex'))
+            ->whereExists(static function ($q) use ($metaTable, $morphType, $modelTable, $modelKey): void {
+                $q->select(DB::raw(1))
+                    ->from($metaTable)
+                    ->whereColumn("{$metaTable}.seoable_id", DB::raw("CAST({$modelTable}.{$modelKey} AS CHAR)"))
+                    ->where("{$metaTable}.seoable_type", $morphType)
+                    ->where("{$metaTable}.robots", 'like', '%noindex%');
+            });
+
+        $filter->scope('seo_no_sitemap', trans('lavero-admin-seo::seo.filter_seo_no_sitemap'))
+            ->whereExists(static function ($q) use ($metaTable, $morphType, $modelTable, $modelKey): void {
+                $q->select(DB::raw(1))
+                    ->from($metaTable)
+                    ->whereColumn("{$metaTable}.seoable_id", DB::raw("CAST({$modelTable}.{$modelKey} AS CHAR)"))
+                    ->where("{$metaTable}.seoable_type", $morphType)
+                    ->where("{$metaTable}.sitemap_include", false);
+            });
     }
 
     /**

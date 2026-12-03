@@ -207,4 +207,12 @@ return [
     'model_id'                => 'ID записи',
     'seo_column'              => 'SEO',
     'seo_empty'               => 'Не задано',
+    'website_schema_enabled'  => 'Выводить WebSite JSON-LD разметку',
+    'website_search_url'      => 'URL-шаблон поиска по сайту',
+    'website_search_url_help' => 'Опционально для SearchAction, например /search?q={search_term_string}.',
+    'filter_seo_missing'      => 'Без SEO',
+    'filter_seo_noindex'      => 'SEO: noindex',
+    'filter_seo_no_sitemap'   => 'SEO: вне Sitemap',
+    'audit_title'             => 'Аудит мета-тегов',
+    'audit_summary'           => 'Дубли Title: :dup_t, дубли Description: :dup_d, длинных Title (>65): :long_t, без Description: :missing_d, noindex: :noindex',
 ];

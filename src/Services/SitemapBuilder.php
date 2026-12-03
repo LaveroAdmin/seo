@@ -3,9 +3,11 @@
 namespace LaveroAdmin\Admin\Seo\Services;
 
 use Closure;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use LaveroAdmin\Admin\Seo\Models\SeoMeta;
+use LaveroAdmin\Admin\Seo\Models\SeoModelMeta;
 use LaveroAdmin\Admin\Seo\Models\SeoRedirect;
 use LaveroAdmin\Admin\Seo\Models\SeoSetting;
 use LaveroAdmin\Admin\Seo\Models\SeoSitemapUrl;
@@ -31,6 +33,85 @@ class SitemapBuilder
     public static function registerSource(string $key, Closure $resolver): void
     {
         static::$sources[$key] = $resolver;
+    }
+
+    /**
+     * Register an Eloquent model as a sitemap.xml source with automatic SeoModelMeta filtering and priority/changefreq.
+     *
+     * @param class-string<Model> $modelClass
+     */
+    public static function registerModelSource(string $key, string $modelClass, Closure $urlResolver, ?Closure $queryModifier = null): void
+    {
+        static::registerSource($key, static function () use ($modelClass, $urlResolver, $queryModifier): array {
+            if (!class_exists($modelClass)) {
+                return [];
+            }
+
+            $query = $modelClass::query();
+            if ($queryModifier !== null) {
+                $queryModifier($query);
+            }
+
+            $models = $query->get();
+            if ($models->isEmpty()) {
+                return [];
+            }
+
+            $first = $models->first();
+            $morphType = $first instanceof Model ? $first->getMorphClass() : $modelClass;
+
+            $metaByKey = [];
+            try {
+                $metaTable = (new SeoModelMeta())->getTable();
+                $metaConn = (new SeoModelMeta())->getConnectionName();
+                if (Schema::connection($metaConn)->hasTable($metaTable)) {
+                    $ids = $models->map(static fn ($m) => (string) $m->getKey())->all();
+                    $metaByKey = SeoModelMeta::where('seoable_type', $morphType)
+                        ->whereIn('seoable_id', $ids)
+                        ->get()
+                        ->keyBy('seoable_id')
+                        ->all();
+                }
+            } catch (\Throwable) {
+            }
+
+            $entries = [];
+            foreach ($models as $item) {
+                if (!$item instanceof Model) {
+                    continue;
+                }
+
+                $meta = $metaByKey[(string) $item->getKey()] ?? null;
+                if ($meta instanceof SeoModelMeta) {
+                    if (!$meta->sitemap_include) {
+                        continue;
+                    }
+                    if (str_contains(strtolower((string) ($meta->robots ?? '')), 'noindex')) {
+                        continue;
+                    }
+                }
+
+                $resolved = $urlResolver($item, $meta);
+                if ($resolved === null || $resolved === false || $resolved === '') {
+                    continue;
+                }
+
+                $entry = is_string($resolved) ? ['loc' => $resolved] : (array) $resolved;
+                if ($meta instanceof SeoModelMeta) {
+                    $entry['priority'] = $entry['priority'] ?? $meta->sitemap_priority;
+                    $entry['changefreq'] = $entry['changefreq'] ?? $meta->sitemap_changefreq;
+                }
+                if (!isset($entry['lastmod']) && isset($item->updated_at) && $item->updated_at) {
+                    $entry['lastmod'] = method_exists($item->updated_at, 'toAtomString')
+                        ? $item->updated_at->toAtomString()
+                        : (string) $item->updated_at;
+                }
+
+                $entries[] = $entry;
+            }
+
+            return $entries;
+        });
     }
 
     /**
@@ -178,9 +259,21 @@ class SitemapBuilder
      */
     protected function renderUrlSetXml(array $entries): string
     {
+        $hasAlternates = false;
+        foreach ($entries as $entry) {
+            if (!empty($entry['alternates'])) {
+                $hasAlternates = true;
+                break;
+            }
+        }
+
+        $rootOpen = $hasAlternates
+            ? '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'
+            : '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';
+
         $lines = [
             '<?xml version="1.0" encoding="UTF-8"?>',
-            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+            $rootOpen,
         ];
 
         foreach ($entries as $entry) {
@@ -193,6 +286,13 @@ class SitemapBuilder
             }
             $lines[] = '    <changefreq>' . htmlspecialchars($entry['changefreq'], ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</changefreq>';
             $lines[] = '    <priority>' . htmlspecialchars($entry['priority'], ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</priority>';
+            if (!empty($entry['alternates']) && is_array($entry['alternates'])) {
+                foreach ($entry['alternates'] as $lang => $altHref) {
+                    $langEsc = htmlspecialchars((string) $lang, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+                    $hrefEsc = htmlspecialchars((string) $altHref, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+                    $lines[] = "    <xhtml:link rel=\"alternate\" hreflang=\"{$langEsc}\" href=\"{$hrefEsc}\" />";
+                }
+            }
             $lines[] = '  </url>';
         }
 
@@ -324,11 +424,25 @@ class SitemapBuilder
             }
         }
 
+        $alternates = [];
+        if (!empty($raw['alternates']) && is_array($raw['alternates'])) {
+            foreach ($raw['alternates'] as $lang => $altUrl) {
+                $langCode = trim((string) $lang);
+                $altTrimmed = trim((string) $altUrl);
+                if ($langCode !== '' && $altTrimmed !== '') {
+                    $alternates[$langCode] = preg_match('#^https?://#i', $altTrimmed)
+                        ? $altTrimmed
+                        : ($altTrimmed === '/' ? $baseUrl . '/' : $baseUrl . '/' . ltrim($altTrimmed, '/'));
+                }
+            }
+        }
+
         $collected[$absoluteLoc] = [
             'loc'        => $absoluteLoc,
             'lastmod'    => $lastmod,
             'changefreq' => $changefreq,
             'priority'   => number_format($priority, 1, '.', ''),
+            'alternates' => $alternates,
         ];
     }
 

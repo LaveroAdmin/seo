@@ -207,4 +207,12 @@ return [
     'model_id'                => 'Record ID',
     'seo_column'              => 'SEO',
     'seo_empty'               => 'Not set',
+    'website_schema_enabled'  => 'Output WebSite JSON-LD schema',
+    'website_search_url'      => 'Site Search URL Template',
+    'website_search_url_help' => 'Optional SearchAction target, e.g. /search?q={search_term_string}.',
+    'filter_seo_missing'      => 'Missing SEO',
+    'filter_seo_noindex'      => 'SEO: noindex',
+    'filter_seo_no_sitemap'   => 'SEO: no-sitemap',
+    'audit_title'             => 'Meta Tags Audit',
+    'audit_summary'           => 'Duplicate titles: :dup_t, duplicate descriptions: :dup_d, long titles (>65): :long_t, missing descriptions: :missing_d, noindex: :noindex',
 ];

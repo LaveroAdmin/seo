@@ -104,7 +104,10 @@
                     </div>
                     <div class="col-12">
                         <label class="form-label fw-semibold">og:image</label>
-                        <input type="text" name="{{ $inputKey }}[og_image]" class="form-control" value="{{ $values['og_image'] }}" placeholder="/storage/cover.jpg">
+                        <input type="text" name="{{ $inputKey }}[og_image]" class="form-control seo-mf-og-image" value="{{ $values['og_image'] }}" placeholder="/storage/cover.jpg">
+                        <div class="mt-2 seo-mf-og-preview-wrap {{ empty($values['og_image']) ? 'd-none' : '' }}">
+                            <img src="{{ $values['og_image'] }}" alt="og:image preview" class="img-thumbnail seo-mf-og-preview" style="max-height: 120px; object-fit: cover;">
+                        </div>
                     </div>
                 </div>
             </div>
@@ -196,6 +199,9 @@
     const descLen = root.querySelector('.seo-mf-desc-len');
     const outTitle = root.querySelector('.seo-mf-preview-title');
     const outDesc = root.querySelector('.seo-mf-preview-desc');
+    const ogImgInput = root.querySelector('.seo-mf-og-image');
+    const ogImgWrap = root.querySelector('.seo-mf-og-preview-wrap');
+    const ogImgEl = root.querySelector('.seo-mf-og-preview');
 
     const siteName = @json($siteName);
     const separator = @json($separator);
@@ -211,6 +217,24 @@
         if (outDesc) outDesc.textContent = rawD || '...';
     }
 
+    function syncOgImage() {
+        if (!ogImgInput || !ogImgWrap || !ogImgEl) return;
+        const val = ogImgInput.value.trim();
+        if (!val) {
+            ogImgWrap.classList.add('d-none');
+            ogImgEl.removeAttribute('src');
+            return;
+        }
+        ogImgEl.src = val;
+        ogImgWrap.classList.remove('d-none');
+    }
+
+    if (ogImgEl && ogImgWrap) {
+        ogImgEl.addEventListener('error', function () {
+            ogImgWrap.classList.add('d-none');
+        });
+    }
+    if (ogImgInput) ogImgInput.addEventListener('input', syncOgImage);
     if (titleEl) titleEl.addEventListener('input', sync);
     if (descEl) descEl.addEventListener('input', sync);
     sync();
