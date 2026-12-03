@@ -2,7 +2,10 @@
 
 namespace LaveroAdmin\Admin\Seo\Services;
 
+use Illuminate\Database\Eloquent\Model;
+use LaveroAdmin\Admin\Seo\Models\SeoField;
 use LaveroAdmin\Admin\Seo\Models\SeoMeta;
+use LaveroAdmin\Admin\Seo\Models\SeoModelMeta;
 use LaveroAdmin\Admin\Seo\Models\SeoRedirect;
 use LaveroAdmin\Admin\Seo\Models\SeoSetting;
 
@@ -21,6 +24,15 @@ class SeoManager
      * @var array<int, array|string>
      */
     protected array $schemas = [];
+
+    /**
+     * Runtime custom/extra SEO field values.
+     *
+     * @var array<string, mixed>
+     */
+    protected array $extra = [];
+
+    protected ?string $modelClass = null;
 
     protected bool $rendered = false;
 
@@ -82,13 +94,31 @@ class SeoManager
     }
 
     /**
-     * Populate runtime SEO fields from a model exposing getSeoData() or standard SEO properties.
+     * Populate runtime SEO fields from a model using HasSeo or linked seo_model_meta record.
      */
     public function forModel(object $model): self
     {
-        $data = method_exists($model, 'getSeoData')
-            ? (array) $model->getSeoData()
-            : [];
+        $this->modelClass = get_class($model);
+
+        if (method_exists($model, 'getSeoData')) {
+            $data = (array) $model->getSeoData();
+        } elseif ($model instanceof Model && ($meta = SeoModelMeta::forModel($model))) {
+            $data = array_filter([
+                'title'          => $meta->title,
+                'description'    => $meta->description,
+                'keywords'       => $meta->keywords,
+                'robots'         => $meta->robots,
+                'canonical_url'  => $meta->canonical_url,
+                'og_title'       => $meta->og_title,
+                'og_description' => $meta->og_description,
+                'og_image'       => $meta->og_image,
+                'og_type'        => $meta->og_type,
+                'schema'         => $meta->schema_json,
+                'extra'          => is_array($meta->extra) ? $meta->extra : [],
+            ], static fn ($v) => $v !== null && $v !== '' && $v !== []);
+        } else {
+            $data = [];
+        }
 
         foreach (['title', 'description', 'keywords', 'robots', 'canonical_url', 'og_title', 'og_description', 'og_image', 'og_type'] as $field) {
             if (!empty($data[$field])) {
@@ -99,6 +129,17 @@ class SeoManager
         if (!empty($data['schema'])) {
             $this->addSchema($data['schema']);
         }
+
+        if (!empty($data['extra']) && is_array($data['extra'])) {
+            $this->extra = array_merge($this->extra, $data['extra']);
+        }
+
+        return $this;
+    }
+
+    public function setExtra(string $key, mixed $value): self
+    {
+        $this->extra[$key] = $value;
 
         return $this;
     }
@@ -117,6 +158,8 @@ class SeoManager
     {
         $this->runtime = [];
         $this->schemas = [];
+        $this->extra = [];
+        $this->modelClass = null;
         $this->rendered = false;
     }
 
@@ -289,6 +332,10 @@ class SeoManager
             }
         }
 
+        foreach ($this->renderExtraTags() as $extraLine) {
+            $lines[] = $extraLine;
+        }
+
         foreach ($data['schemas'] as $schema) {
             $encoded = json_encode(
                 $schema,
@@ -300,6 +347,53 @@ class SeoManager
         }
 
         return empty($lines) ? '' : implode("\n    ", $lines);
+    }
+
+    /**
+     * Render configured dynamic extra SEO fields that define an HTML meta/link tag output.
+     *
+     * @return array<int, string>
+     */
+    protected function renderExtraTags(): array
+    {
+        if (empty($this->extra)) {
+            return [];
+        }
+
+        $fields = SeoField::getForModel($this->modelClass);
+        $lines = [];
+
+        foreach ($fields as $field) {
+            $key = (string) ($field['key'] ?? '');
+            $tagType = (string) ($field['meta_tag_type'] ?? 'none');
+            $tagName = trim((string) ($field['meta_tag_name'] ?? ''));
+
+            if ($key === '' || $tagType === 'none' || $tagName === '' || !array_key_exists($key, $this->extra)) {
+                continue;
+            }
+
+            $val = $this->extra[$key];
+            if ($val === null || $val === '' || $val === false) {
+                continue;
+            }
+
+            $content = is_bool($val) ? '1' : trim((string) $val);
+            if ($content === '') {
+                continue;
+            }
+
+            if ($tagType === 'property') {
+                $lines[] = '<meta property="' . e($tagName) . '" content="' . e($content) . '">';
+            } elseif ($tagType === 'http-equiv') {
+                $lines[] = '<meta http-equiv="' . e($tagName) . '" content="' . e($content) . '">';
+            } elseif ($tagType === 'link_rel') {
+                $lines[] = '<link rel="' . e($tagName) . '" href="' . e($content) . '">';
+            } else {
+                $lines[] = '<meta name="' . e($tagName) . '" content="' . e($content) . '">';
+            }
+        }
+
+        return $lines;
     }
 
     /**

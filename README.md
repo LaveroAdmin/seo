@@ -48,13 +48,43 @@ Add `@seoMeta` inside `<head>` of your public layout:
 </head>
 ```
 
-### Runtime API & Eloquent Models
+### Runtime API & Polymorphic Model SEO (No Table Alterations)
+
+Attach SEO fields to **any** Eloquent model (`Post`, `Product`, `Portfolio`, `Page`, etc.) without adding columns to its table. All values are stored in `seo_model_meta` (with `extra` JSON for custom fields):
+
+1. In your model, optionally add `HasSeo` (automatically cascades deletes to `seo_model_meta`):
 
 ```php
-seo()->setTitle('Catalog')->setDescription('Browse all products');
+use LaveroAdmin\Admin\Seo\Traits\HasSeo;
 
-// Or bind an Eloquent model implementing HasSeo:
+class Post extends Model
+{
+    use HasSeo;
+}
+```
+
+2. In your `AdminController::form()`, add a single line:
+
+```php
+$form->seo();
+```
+
+3. In your public controller, bind the model:
+
+```php
 seo()->forModel($post);
+```
+
+4. Add extra SEO fields at any time from **SEO -> SEO Fields** (or via `Seo::registerMetaField(...)`) without altering any database tables:
+
+```php
+Seo::registerMetaField('author', [
+    'label'         => 'Meta Author',
+    'field_type'    => 'text',
+    'meta_tag_type' => 'name',
+    'meta_tag_name' => 'author',
+    'applies_to'    => 'Post',
+]);
 ```
 
 Register dynamic model entries for `/sitemap.xml` in `AppServiceProvider::boot()`:

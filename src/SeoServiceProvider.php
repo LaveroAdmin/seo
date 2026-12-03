@@ -8,7 +8,10 @@ use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use LaveroAdmin\Admin\Admin;
+use LaveroAdmin\Admin\Form;
 use LaveroAdmin\Admin\Seo\Controllers\PublicSitemapController;
+use LaveroAdmin\Admin\Seo\Form\SeoFormField;
 use LaveroAdmin\Admin\Seo\Middleware\RedirectMiddleware;
 use LaveroAdmin\Admin\Seo\Middleware\SeoMiddleware;
 use LaveroAdmin\Admin\Seo\Services\SeoManager;
@@ -35,6 +38,18 @@ class SeoServiceProvider extends ServiceProvider
         $this->registerMiddlewareAliases();
         $this->registerGlobalMiddlewareAndEvents();
         $this->registerBladeDirectives();
+        $this->registerFormField();
+    }
+
+    protected function registerFormField(): void
+    {
+        if (!Seo::enabled()) {
+            return;
+        }
+
+        Admin::booting(static function (): void {
+            Form::extend('seo', SeoFormField::class);
+        });
     }
 
     protected function registerPublicSitemapRoutes(): void

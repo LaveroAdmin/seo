@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Routing\Router;
 use LaveroAdmin\Admin\Admin;
 use LaveroAdmin\Admin\Extension;
+use LaveroAdmin\Admin\Seo\Models\SeoField;
 use LaveroAdmin\Admin\Seo\Services\SitemapBuilder;
 
 class Seo extends Extension
@@ -24,6 +25,16 @@ class Seo extends Extension
         SitemapBuilder::registerSource($key, $resolver);
     }
 
+    /**
+     * Register a custom SEO field stored in seo_model_meta.extra without altering model tables.
+     *
+     * @param array<string, mixed> $definition
+     */
+    public static function registerMetaField(string $key, array $definition): void
+    {
+        SeoField::registerField($key, $definition);
+    }
+
     protected static function registerRoutes(): void
     {
         parent::routes(function (Router $router) {
@@ -34,6 +45,8 @@ class Seo extends Extension
             $router->post('seo/settings', 'LaveroAdmin\Admin\Seo\Controllers\SettingsController@save')->name('seo.settings.save');
 
             $router->resource('seo/meta', 'LaveroAdmin\Admin\Seo\Controllers\MetaController', ['as' => 'seo']);
+            $router->resource('seo/model-meta', 'LaveroAdmin\Admin\Seo\Controllers\ModelMetaController', ['as' => 'seo', 'except' => ['create', 'store']]);
+            $router->resource('seo/fields', 'LaveroAdmin\Admin\Seo\Controllers\FieldController', ['as' => 'seo']);
 
             $router->get('seo/redirects/export', 'LaveroAdmin\Admin\Seo\Controllers\RedirectController@export')->name('seo.redirects.export');
             $router->post('seo/redirects/import', 'LaveroAdmin\Admin\Seo\Controllers\RedirectController@import')->name('seo.redirects.import');
@@ -71,6 +84,18 @@ class Seo extends Extension
                 'path'  => 'seo/meta',
                 'uri'   => 'seo/meta',
                 'icon'  => 'icon-tags',
+            ],
+            [
+                'title' => 'Model Meta',
+                'path'  => 'seo/model-meta',
+                'uri'   => 'seo/model-meta',
+                'icon'  => 'icon-layer-group',
+            ],
+            [
+                'title' => 'SEO Fields',
+                'path'  => 'seo/fields',
+                'uri'   => 'seo/fields',
+                'icon'  => 'icon-sliders-h',
             ],
             [
                 'title' => 'Redirects',

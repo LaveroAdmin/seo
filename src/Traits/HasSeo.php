@@ -2,26 +2,89 @@
 
 namespace LaveroAdmin\Admin\Seo\Traits;
 
+use Illuminate\Database\Eloquent\Relations\MorphOne;
+use LaveroAdmin\Admin\Seo\Models\SeoModelMeta;
+
 trait HasSeo
 {
+    public static function bootHasSeo(): void
+    {
+        static::deleted(static function ($model): void {
+            SeoModelMeta::deleteForModel($model);
+        });
+    }
+
+    public function seoMeta(): MorphOne
+    {
+        return $this->morphOne(SeoModelMeta::class, 'seoable');
+    }
+
     /**
-     * Override in Eloquent models to provide structured SEO attributes to seo()->forModel($model).
+     * Save or update SEO metadata for this model in the separate seo_model_meta table.
      *
-     * Supported keys: title, description, keywords, robots, canonical_url,
-     * og_title, og_description, og_image, og_type, schema.
+     * @param array<string, mixed> $data
+     */
+    public function saveSeoMeta(array $data): SeoModelMeta
+    {
+        return SeoModelMeta::saveForModel($this, $data);
+    }
+
+    /**
+     * Read any core or custom extra SEO field value for this model.
+     */
+    public function getSeoField(string $key, mixed $default = null): mixed
+    {
+        $meta = $this->relationLoaded('seoMeta') ? $this->getRelation('seoMeta') : $this->seoMeta;
+        if ($meta instanceof SeoModelMeta) {
+            if (in_array($key, SeoModelMeta::CORE_FIELDS, true) && $meta->{$key} !== null && $meta->{$key} !== '') {
+                return $meta->{$key};
+            }
+            $extra = (array) ($meta->extra ?? []);
+            if (array_key_exists($key, $extra) && $extra[$key] !== null && $extra[$key] !== '') {
+                return $extra[$key];
+            }
+        }
+
+        return $default;
+    }
+
+    /**
+     * Collect structured SEO data: polymorphic seo_model_meta first, falling back to model attributes.
      *
      * @return array<string, mixed>
      */
     public function getSeoData(): array
     {
-        return array_filter([
-            'title'          => $this->seo_title ?? $this->meta_title ?? $this->title ?? $this->name ?? null,
-            'description'    => $this->seo_description ?? $this->meta_description ?? $this->excerpt ?? null,
-            'keywords'       => $this->seo_keywords ?? $this->meta_keywords ?? null,
-            'robots'         => $this->seo_robots ?? null,
-            'canonical_url'  => $this->canonical_url ?? null,
-            'og_image'       => $this->og_image ?? $this->image ?? $this->cover ?? null,
-            'og_type'        => $this->og_type ?? 'article',
-        ], static fn ($value) => $value !== null && $value !== '');
+        $meta = $this->relationLoaded('seoMeta') ? $this->getRelation('seoMeta') : SeoModelMeta::forModel($this);
+
+        $fallback = [
+            'title'         => $this->seo_title ?? $this->meta_title ?? $this->title ?? $this->name ?? null,
+            'description'   => $this->seo_description ?? $this->meta_description ?? $this->excerpt ?? null,
+            'keywords'      => $this->seo_keywords ?? $this->meta_keywords ?? null,
+            'robots'        => $this->seo_robots ?? null,
+            'canonical_url' => $this->canonical_url ?? null,
+            'og_image'      => $this->og_image ?? $this->image ?? $this->cover ?? null,
+            'og_type'       => $this->og_type ?? 'article',
+        ];
+
+        if (!$meta instanceof SeoModelMeta) {
+            return array_filter($fallback, static fn ($value) => $value !== null && $value !== '');
+        }
+
+        $merged = [
+            'title'          => $meta->title ?: ($fallback['title'] ?? null),
+            'description'    => $meta->description ?: ($fallback['description'] ?? null),
+            'keywords'       => $meta->keywords ?: ($fallback['keywords'] ?? null),
+            'robots'         => $meta->robots ?: ($fallback['robots'] ?? null),
+            'canonical_url'  => $meta->canonical_url ?: ($fallback['canonical_url'] ?? null),
+            'og_title'       => $meta->og_title ?: null,
+            'og_description' => $meta->og_description ?: null,
+            'og_image'       => $meta->og_image ?: ($fallback['og_image'] ?? null),
+            'og_type'        => $meta->og_type ?: ($fallback['og_type'] ?? null),
+            'schema'         => $meta->schema_json ?: null,
+            'extra'          => is_array($meta->extra) ? $meta->extra : [],
+        ];
+
+        return array_filter($merged, static fn ($value) => $value !== null && $value !== '' && $value !== []);
     }
 }
