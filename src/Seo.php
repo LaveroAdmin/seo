@@ -194,11 +194,34 @@ class Seo extends Extension
     }
 
     /**
-     * Append SEO fields block to any ModelForm.
+     * Append SEO tabs directly to the top-level ModelForm tab bar.
      */
     public static function attachForm(Form $form, ?string $label = null): Form
     {
-        $form->seo($label ?? '');
+        if ($form->getTab() === null && $form->fields()->isNotEmpty()) {
+            $form->tab(trans('lavero-admin-seo::seo.tab_main_form'), static function (): void {
+            }, true);
+        }
+
+        $form->tab(trans('lavero-admin-seo::seo.seo_tab_search'), static function (Form $f): void {
+            $f->seo()->section('search');
+        });
+
+        $form->tab(trans('lavero-admin-seo::seo.seo_tab_social'), static function (Form $f): void {
+            $f->seo()->section('social');
+        });
+
+        $form->tab(trans('lavero-admin-seo::seo.seo_tab_tech'), static function (Form $f): void {
+            $f->seo()->section('tech');
+        });
+
+        $model = $form->model();
+        $modelClass = is_object($model) ? get_class($model) : null;
+        if (!empty(SeoField::getForModel($modelClass))) {
+            $form->tab(trans('lavero-admin-seo::seo.seo_tab_custom'), static function (Form $f): void {
+                $f->seo()->section('custom');
+            });
+        }
 
         return $form;
     }

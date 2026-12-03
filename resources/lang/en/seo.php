@@ -239,4 +239,9 @@ return [
     'sitemap_discovered'           => 'Auto-fill completed: added :count new URLs.',
     'sitemap_auto_routes_enabled'  => 'Automatic inclusion of public routes in sitemap enabled.',
     'sitemap_auto_routes_disabled' => 'Automatic inclusion of public routes in sitemap disabled.',
+    'tab_main_form'                => 'General',
+    'seo_tab_search'               => 'SEO: Meta',
+    'seo_tab_social'               => 'SEO: OpenGraph & Twitter',
+    'seo_tab_tech'                 => 'SEO: Sitemap & Schema',
+    'seo_tab_custom'               => 'SEO: Custom Fields',
 ];

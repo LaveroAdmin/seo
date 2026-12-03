@@ -239,4 +239,9 @@ return [
     'sitemap_discovered'           => 'Автозаполнение завершено: добавлено новых URL — :count.',
     'sitemap_auto_routes_enabled'  => 'Автоматическое добавление публичных маршрутов в Sitemap включено.',
     'sitemap_auto_routes_disabled' => 'Автоматическое добавление публичных маршрутов в Sitemap отключено.',
+    'tab_main_form'                => 'Основное',
+    'seo_tab_search'               => 'SEO: Мета-теги',
+    'seo_tab_social'               => 'SEO: OpenGraph и Twitter',
+    'seo_tab_tech'                 => 'SEO: Sitemap и Schema',
+    'seo_tab_custom'               => 'SEO: Доп. поля',
 ];

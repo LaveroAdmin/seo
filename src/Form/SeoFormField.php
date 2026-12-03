@@ -15,6 +15,15 @@ class SeoFormField extends Field
 
     protected bool $hooksRegistered = false;
 
+    protected string $section = 'all';
+
+    /**
+     * Track forms that already have SEO saving/saved hooks attached.
+     *
+     * @var array<int, bool>
+     */
+    protected static array $registeredForms = [];
+
     public function __construct($column = '', $arguments = [])
     {
         $label = trim((string) $column) !== '' ? (string) $column : trans('lavero-admin-seo::seo.seo_section_title');
@@ -23,15 +32,25 @@ class SeoFormField extends Field
         $this->label = $label;
     }
 
+    public function section(string $section): self
+    {
+        $this->section = $section;
+
+        return $this;
+    }
+
     public function setForm(?Form $form = null)
     {
         parent::setForm($form);
 
         if ($form !== null && !$this->hooksRegistered) {
             $this->hooksRegistered = true;
-            $form->ignore(self::INPUT_KEY);
+            $formId = spl_object_id($form);
+            if (!isset(static::$registeredForms[$formId])) {
+                static::$registeredForms[$formId] = true;
+                $form->ignore(self::INPUT_KEY);
 
-            $form->saving(function () {
+                $form->saving(function () {
                 $input = request()->input(self::INPUT_KEY, []);
                 if (!is_array($input)) {
                     return null;
@@ -73,6 +92,7 @@ class SeoFormField extends Field
                     SeoModelMeta::saveForModel($model, $input);
                 }
             });
+            }
         }
 
         return $this;
@@ -112,7 +132,8 @@ class SeoFormField extends Field
 
         return view('lavero-admin-seo::partials.model-seo-field', [
             'inputKey'     => self::INPUT_KEY,
-            'uid'          => 'seo-field-' . substr(md5((string) ($modelClass ?? '') . ':' . ($model?->getKey() ?? 'new')), 0, 8),
+            'uid'          => 'seo-field-' . substr(md5((string) ($modelClass ?? '') . ':' . ($model?->getKey() ?? 'new') . ':' . $this->section), 0, 8),
+            'section'      => $this->section,
             'sectionLabel' => $this->label,
             'values'       => $values,
             'customFields' => SeoField::getForModel($modelClass),
