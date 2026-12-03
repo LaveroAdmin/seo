@@ -205,4 +205,6 @@ return [
     'model_meta_title'        => 'Model Meta',
     'model_type'              => 'Model',
     'model_id'                => 'Record ID',
+    'seo_column'              => 'SEO',
+    'seo_empty'               => 'Not set',
 ];

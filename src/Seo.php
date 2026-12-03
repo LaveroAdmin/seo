@@ -3,11 +3,16 @@
 namespace LaveroAdmin\Admin\Seo;
 
 use Closure;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Routing\Router;
 use LaveroAdmin\Admin\Admin;
 use LaveroAdmin\Admin\Extension;
+use LaveroAdmin\Admin\Form;
+use LaveroAdmin\Admin\Grid;
 use LaveroAdmin\Admin\Seo\Models\SeoField;
+use LaveroAdmin\Admin\Seo\Models\SeoModelMeta;
 use LaveroAdmin\Admin\Seo\Services\SitemapBuilder;
+use LaveroAdmin\Admin\Show;
 
 class Seo extends Extension
 {
@@ -33,6 +38,87 @@ class Seo extends Extension
     public static function registerMetaField(string $key, array $definition): void
     {
         SeoField::registerField($key, $definition);
+    }
+
+    /**
+     * Attach SEO support to a LaveroAdmin Grid, Form, or Show instance with one call.
+     */
+    public static function attach(Grid|Form|Show $target, ?string $label = null): Grid|Form|Show
+    {
+        if ($target instanceof Grid) {
+            return static::attachGrid($target, $label);
+        }
+        if ($target instanceof Form) {
+            return static::attachForm($target, $label);
+        }
+
+        return static::attachShow($target, $label);
+    }
+
+    /**
+     * Append a compact SEO status column to any ModelGrid (eager-loads seoMeta when HasSeo is used).
+     */
+    public static function attachGrid(Grid $grid, ?string $label = null): Grid
+    {
+        $model = $grid->model()->getModel();
+        if ($model instanceof Model && method_exists($model, 'seoMeta')) {
+            $grid->model()->with('seoMeta');
+        }
+
+        $colLabel = $label ?? trans('lavero-admin-seo::seo.seo_column');
+        $grid->column('__lavero_seo_status', $colLabel)->display(function () {
+            if (!$this instanceof Model) {
+                return '<span class="text-muted">—</span>';
+            }
+
+            $meta = ($this->relationLoaded('seoMeta') && method_exists($this, 'seoMeta'))
+                ? $this->getRelation('seoMeta')
+                : SeoModelMeta::forModel($this);
+
+            if (!$meta instanceof SeoModelMeta) {
+                return '<span class="badge bg-light text-muted border">' . e(trans('lavero-admin-seo::seo.seo_empty')) . '</span>';
+            }
+
+            $badges = [];
+            $titleLen = mb_strlen(trim((string) ($meta->title ?? '')));
+            if ($titleLen > 0) {
+                $color = $titleLen > 60 ? 'warning' : 'success';
+                $badges[] = '<span class="badge bg-' . $color . '" title="' . e((string) $meta->title) . '">Title ' . $titleLen . '</span>';
+            } else {
+                $badges[] = '<span class="badge bg-light text-muted border">' . e(trans('lavero-admin-seo::seo.seo_empty')) . '</span>';
+            }
+
+            if (str_contains(strtolower((string) ($meta->robots ?? '')), 'noindex')) {
+                $badges[] = '<span class="badge bg-danger">noindex</span>';
+            }
+            if (!$meta->sitemap_include) {
+                $badges[] = '<span class="badge bg-secondary">no-sitemap</span>';
+            }
+
+            return '<div class="d-inline-flex flex-wrap gap-1">' . implode('', $badges) . '</div>';
+        });
+
+        return $grid;
+    }
+
+    /**
+     * Append SEO fields block to any ModelForm.
+     */
+    public static function attachForm(Form $form, ?string $label = null): Form
+    {
+        $form->seo($label ?? '');
+
+        return $form;
+    }
+
+    /**
+     * Append SEO summary panel to any Show detail view.
+     */
+    public static function attachShow(Show $show, ?string $label = null): Show
+    {
+        $show->field('__lavero_seo_detail', $label ?? trans('lavero-admin-seo::seo.seo_section_title'))->seo();
+
+        return $show;
     }
 
     protected static function registerRoutes(): void

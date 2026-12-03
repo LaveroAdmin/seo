@@ -205,4 +205,6 @@ return [
     'model_meta_title'        => 'Мета-теги записей',
     'model_type'              => 'Модель',
     'model_id'                => 'ID записи',
+    'seo_column'              => 'SEO',
+    'seo_empty'               => 'Не задано',
 ];

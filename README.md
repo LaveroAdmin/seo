@@ -63,10 +63,23 @@ class Post extends Model
 }
 ```
 
-2. In your `AdminController::form()`, add a single line:
+2. In your `AdminController`, either add the `HasSeoFields` trait to automatically attach SEO to Grid, Detail (`Show`), and Form:
 
 ```php
-$form->seo();
+use LaveroAdmin\Admin\Seo\Traits\HasSeoFields;
+
+class PostController extends AdminController
+{
+    use HasSeoFields;
+}
+```
+
+Or attach manually where needed:
+
+```php
+$grid->seo();                    // SEO status column (title length, noindex, no-sitemap)
+$show->field('id', 'SEO')->seo(); // or Seo::attach($show);
+$form->seo();                    // SEO tab/fields saved to seo_model_meta
 ```
 
 3. In your public controller, bind the model:

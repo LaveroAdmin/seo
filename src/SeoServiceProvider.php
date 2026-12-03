@@ -10,8 +10,11 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use LaveroAdmin\Admin\Admin;
 use LaveroAdmin\Admin\Form;
+use LaveroAdmin\Admin\Grid;
 use LaveroAdmin\Admin\Seo\Controllers\PublicSitemapController;
 use LaveroAdmin\Admin\Seo\Form\SeoFormField;
+use LaveroAdmin\Admin\Seo\Show\SeoShowField;
+use LaveroAdmin\Admin\Show;
 use LaveroAdmin\Admin\Seo\Middleware\RedirectMiddleware;
 use LaveroAdmin\Admin\Seo\Middleware\SeoMiddleware;
 use LaveroAdmin\Admin\Seo\Services\SeoManager;
@@ -49,6 +52,11 @@ class SeoServiceProvider extends ServiceProvider
 
         Admin::booting(static function (): void {
             Form::extend('seo', SeoFormField::class);
+            Show::extend('seo', SeoShowField::class);
+            Grid::macro('seo', function (?string $label = null) {
+                /** @var Grid $this */
+                return Seo::attachGrid($this, $label);
+            });
         });
     }
 
