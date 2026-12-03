@@ -300,9 +300,13 @@
                                     <input class="form-check-input" type="checkbox" id="seo-sitemap-home" name="sitemap_include_home" value="1" @checked(($settings['sitemap_include_home'] ?? '1') === '1')>
                                     <label class="form-check-label fw-semibold" for="seo-sitemap-home">{{ trans('lavero-admin-seo::seo.sitemap_include_home') }}</label>
                                 </div>
-                                <div class="form-check form-switch mb-0">
+                                <div class="form-check form-switch mb-2">
                                     <input class="form-check-input" type="checkbox" id="seo-sitemap-meta" name="sitemap_include_meta" value="1" @checked(($settings['sitemap_include_meta'] ?? '1') === '1')>
                                     <label class="form-check-label fw-semibold" for="seo-sitemap-meta">{{ trans('lavero-admin-seo::seo.sitemap_include_meta') }}</label>
+                                </div>
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" id="seo-sitemap-auto-routes" name="sitemap_auto_routes" value="1" @checked(($settings['sitemap_auto_routes'] ?? '0') === '1')>
+                                    <label class="form-check-label fw-semibold" for="seo-sitemap-auto-routes">{{ trans('lavero-admin-seo::seo.sitemap_auto_routes_label') }}</label>
                                 </div>
                             </div>
                             <label class="form-label fw-semibold">{{ trans('lavero-admin-seo::seo.sitemap_exclude_paths') }}</label>

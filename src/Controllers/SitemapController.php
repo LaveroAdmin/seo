@@ -3,6 +3,7 @@
 namespace LaveroAdmin\Admin\Seo\Controllers;
 
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use LaveroAdmin\Admin\Controllers\AdminController;
 use LaveroAdmin\Admin\Form;
 use LaveroAdmin\Admin\Grid;
@@ -27,6 +28,7 @@ class SitemapController extends AdminController
 
         $summary = view('lavero-admin-seo::partials.sitemap-summary', [
             'enabled'      => SeoSetting::getBool('sitemap_enabled', true),
+            'autoRoutes'   => SeoSetting::getBool('sitemap_auto_routes', false),
             'totalUrls'    => (int) ($payload['total_urls'] ?? 0),
             'pagesCount'   => count((array) ($payload['pages'] ?? [])),
             'generatedAt'  => (string) ($payload['generated_at'] ?? ''),
@@ -51,6 +53,31 @@ class SitemapController extends AdminController
         admin_toastr(trans('lavero-admin-seo::seo.sitemap_rebuilt', [
             'count' => (int) ($payload['total_urls'] ?? 0),
         ]), 'success');
+
+        return redirect()->route('seo.sitemap.index');
+    }
+
+    public function discover(SitemapBuilder $builder): RedirectResponse
+    {
+        $added = $builder->discoverToDatabase();
+
+        admin_toastr(trans('lavero-admin-seo::seo.sitemap_discovered', [
+            'count' => $added,
+        ]), 'success');
+
+        return redirect()->route('seo.sitemap.index');
+    }
+
+    public function toggleAutoRoutes(Request $request): RedirectResponse
+    {
+        $enabled = $request->boolean('enabled', !SeoSetting::getBool('sitemap_auto_routes', false));
+        SeoSetting::setMany(['sitemap_auto_routes' => $enabled ? '1' : '0']);
+        SitemapBuilder::flushCache();
+
+        admin_toastr(
+            trans($enabled ? 'lavero-admin-seo::seo.sitemap_auto_routes_enabled' : 'lavero-admin-seo::seo.sitemap_auto_routes_disabled'),
+            'success'
+        );
 
         return redirect()->route('seo.sitemap.index');
     }

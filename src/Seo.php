@@ -236,6 +236,8 @@ class Seo extends Extension
             $router->delete('seo/404/{id}', 'LaveroAdmin\Admin\Seo\Controllers\NotFoundController@destroy')->name('seo.404.destroy');
 
             $router->post('seo/sitemap/rebuild', 'LaveroAdmin\Admin\Seo\Controllers\SitemapController@rebuild')->name('seo.sitemap.rebuild');
+            $router->post('seo/sitemap/discover', 'LaveroAdmin\Admin\Seo\Controllers\SitemapController@discover')->name('seo.sitemap.discover');
+            $router->post('seo/sitemap/toggle-auto', 'LaveroAdmin\Admin\Seo\Controllers\SitemapController@toggleAutoRoutes')->name('seo.sitemap.toggle-auto');
             $router->resource('seo/sitemap', 'LaveroAdmin\Admin\Seo\Controllers\SitemapController', ['as' => 'seo']);
 
             $router->get('seo/robots', 'LaveroAdmin\Admin\Seo\Controllers\RobotsController@index')->name('seo.robots');

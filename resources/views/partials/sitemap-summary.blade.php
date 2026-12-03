@@ -44,6 +44,19 @@
         </div>
 
         <div class="d-flex flex-wrap align-items-center gap-2 seo-sitemap-actions">
+            <form action="{{ route('seo.sitemap.toggle-auto') }}" method="POST" class="d-inline" pjax-container>
+                @csrf
+                <input type="hidden" name="enabled" value="{{ !empty($autoRoutes) ? '0' : '1' }}">
+                <button type="submit" class="btn btn-sm {{ !empty($autoRoutes) ? 'btn-outline-success' : 'btn-outline-secondary' }}">
+                    <i class="icon-magic me-1"></i>{{ trans('lavero-admin-seo::seo.sitemap_auto_routes') }}: {{ !empty($autoRoutes) ? trans('lavero-admin-seo::seo.enabled') : trans('lavero-admin-seo::seo.disabled') }}
+                </button>
+            </form>
+            <form action="{{ route('seo.sitemap.discover') }}" method="POST" class="d-inline" pjax-container>
+                @csrf
+                <button type="submit" class="btn btn-sm btn-outline-primary">
+                    <i class="icon-search-plus me-1"></i>{{ trans('lavero-admin-seo::seo.sitemap_discover') }}
+                </button>
+            </form>
             <button type="button" class="btn btn-sm btn-outline-secondary" id="seo-btn-preview-sitemap">
                 <i class="icon-eye me-1"></i>{{ trans('lavero-admin-seo::seo.preview_xml') }}
             </button>

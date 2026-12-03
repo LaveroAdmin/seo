@@ -36,6 +36,7 @@ class SettingsController extends Controller
             'sitemap_enabled',
             'sitemap_include_home',
             'sitemap_include_meta',
+            'sitemap_auto_routes',
         ];
 
         $textKeys = [

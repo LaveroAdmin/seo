@@ -5,6 +5,7 @@ namespace LaveroAdmin\Admin\Seo\Services;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use LaveroAdmin\Admin\Seo\Models\SeoMeta;
 use LaveroAdmin\Admin\Seo\Models\SeoModelMeta;
@@ -183,7 +184,142 @@ class SitemapBuilder
             }
         }
 
+        if (SeoSetting::getBool('sitemap_auto_routes', false)) {
+            foreach ($this->discoverPublicRoutePaths() as $routePath) {
+                $this->appendEntry($collected, [
+                    'loc'        => $routePath,
+                    'changefreq' => 'weekly',
+                    'priority'   => '0.6',
+                ], $baseUrl, $redirects, $metaRules, $excluded);
+            }
+        }
+
         return array_values($collected);
+    }
+
+    /**
+     * Discover static public GET routes registered in the Laravel router.
+     *
+     * @return array<int, string>
+     */
+    public function discoverPublicRoutePaths(): array
+    {
+        if (!app()->bound('router')) {
+            return [];
+        }
+
+        $adminPrefix = trim((string) config('admin.route.prefix', 'admin'), '/');
+        $skipPrefixes = array_values(array_filter([
+            $adminPrefix,
+            'api',
+            'sanctum',
+            '_ignition',
+            'ignition',
+            '_debugbar',
+            'livewire',
+            'horizon',
+            'telescope',
+            'storage',
+            'vendor',
+        ], static fn (string $v) => $v !== ''));
+
+        $skipExact = ['/up', '/robots.txt', '/sitemap.xml', '/login', '/logout', '/register', '/forgot-password', '/reset-password'];
+
+        $paths = [];
+        try {
+            foreach (Route::getRoutes()->getRoutes() as $route) {
+                if (!in_array('GET', $route->methods(), true) || $route->isFallback) {
+                    continue;
+                }
+
+                $uri = (string) $route->uri();
+                if (str_contains($uri, '{') || str_contains($uri, '}')) {
+                    continue;
+                }
+
+                $cleanUri = trim($uri, '/');
+                if ($cleanUri !== '') {
+                    $firstSeg = explode('/', $cleanUri)[0];
+                    if (in_array($firstSeg, $skipPrefixes, true)) {
+                        continue;
+                    }
+                    if (preg_match('/^sitemap(-\d+)?\.xml$/i', $cleanUri)) {
+                        continue;
+                    }
+                }
+
+                $middlewares = array_map('strtolower', (array) $route->gatherMiddleware());
+                $isProtected = false;
+                foreach ($middlewares as $mw) {
+                    if ($mw === 'auth' || str_starts_with($mw, 'auth:') || str_contains($mw, 'admin.auth') || $mw === 'admin') {
+                        $isProtected = true;
+                        break;
+                    }
+                }
+                if ($isProtected) {
+                    continue;
+                }
+
+                $normalized = SeoRedirect::normalizePath('/' . $cleanUri);
+                if (in_array($normalized, $skipExact, true)) {
+                    continue;
+                }
+
+                $paths[$normalized] = $normalized;
+            }
+        } catch (\Throwable) {
+        }
+
+        return array_values($paths);
+    }
+
+    /**
+     * Discover public routes and active exact SeoMeta rules into seo_sitemap_urls table.
+     */
+    public function discoverToDatabase(): int
+    {
+        $model = new SeoSitemapUrl();
+        $conn = $model->getConnectionName();
+        if (!Schema::connection($conn)->hasTable($model->getTable())) {
+            return 0;
+        }
+
+        $candidates = [];
+        foreach ($this->discoverPublicRoutePaths() as $path) {
+            $candidates[$path] = ['priority' => 0.6, 'changefreq' => 'weekly'];
+        }
+
+        foreach (SeoMeta::getCachedRules()['exact'] ?? [] as $path => $rule) {
+            if (!str_contains(strtolower((string) ($rule['robots'] ?? '')), 'noindex')) {
+                $candidates[$path] = $candidates[$path] ?? ['priority' => 0.7, 'changefreq' => 'weekly'];
+            }
+        }
+
+        $redirects = SeoRedirect::getCachedRules()['exact'] ?? [];
+        $added = 0;
+
+        foreach ($candidates as $path => $meta) {
+            if ($path === '/' || isset($redirects[$path]) || SeoRedirect::matchRequestPath($path) !== null) {
+                continue;
+            }
+
+            $exists = SeoSitemapUrl::where('path', $path)->exists();
+            if (!$exists) {
+                SeoSitemapUrl::create([
+                    'path'       => $path,
+                    'changefreq' => $meta['changefreq'],
+                    'priority'   => $meta['priority'],
+                    'is_active'  => true,
+                ]);
+                $added++;
+            }
+        }
+
+        if ($added > 0) {
+            static::flushCache();
+        }
+
+        return $added;
     }
 
     /**

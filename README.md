@@ -31,8 +31,8 @@ php artisan admin:import seo
 - **Global & Per-URL Meta Tags**: `<title>`, `description`, `keywords`, `robots`, `canonical`, OpenGraph, Twitter Cards, Google/Yandex/Bing verification, JSON-LD (`Organization` + page schema) and live SERP snippet preview (`@seoMeta` or `seo()`)
 - **Advanced Redirects**: `301`/`302`/`307`/`308`/`410` rules (`exact`, `wildcard`, `regex`), query string preservation, loop protection, hit counter, CSV export/import
 - **404 Monitor**: Track public missing URLs with noise/bot filtering and 1-click redirect creation
-- **Sitemap (`sitemap.xml`)**: Cached XML generator with manual URLs, dynamic `Seo::registerSitemapSource(...)` hooks, and automatic `<sitemapindex>` chunking
-- **`robots.txt` Editor & Validator**: Live syntax diagnostics, `Disallow: /` indexing warnings, and quick rule insertion
+- **Sitemap (`sitemap.xml`)**: Cached XML generator with manual URLs, automatic static GET route discovery (`Auto-fill URLs` & `Auto-routes`), dynamic `Seo::registerModelSitemap(...)` / `Seo::registerSitemapSource(...)` hooks, and automatic `<sitemapindex>` chunking
+- **`robots.txt` Visual Builder & Editor**: Visual `User-agent` / `Allow` / `Disallow` / `Sitemap` / `Host` rule builder synchronized with the raw text editor, live syntax diagnostics, and presets
 - Full English and Russian localization
 
 ## Frontend Usage
