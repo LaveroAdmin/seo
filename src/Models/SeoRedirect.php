@@ -233,26 +233,34 @@ class SeoRedirect extends Model
         string $matchType = self::MATCH_EXACT,
         ?int $ignoreId = null
     ): bool {
-        if ($targetUrl === null || trim($targetUrl) === '' || $matchType !== self::MATCH_EXACT) {
+        if ($targetUrl === null || trim($targetUrl) === '') {
             return false;
         }
-
-        $normalizedSource = static::normalizePath($sourcePath, self::MATCH_EXACT);
 
         $parsed = parse_url(trim($targetUrl));
         if (!is_array($parsed)) {
             return false;
         }
 
-        // External host targets cannot form a local redirect loop unless pointing to the same app host.
-        if (!empty($parsed['host'])) {
-            $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
-            if (!$appHost || strcasecmp($parsed['host'], $appHost) !== 0) {
-                return false;
-            }
+        if (!empty($parsed['host']) && !static::isLocalHost($parsed['host'])) {
+            return false;
         }
 
         $nextPath = static::normalizePath((string) ($parsed['path'] ?? '/'), self::MATCH_EXACT);
+
+        if ($matchType === self::MATCH_WILDCARD) {
+            $regex = static::wildcardToRegex(static::normalizePath($sourcePath, self::MATCH_WILDCARD));
+
+            return @preg_match($regex, $nextPath) === 1;
+        }
+
+        if ($matchType === self::MATCH_REGEX) {
+            $pattern = trim($sourcePath);
+
+            return static::isValidRegex($pattern) && @preg_match($pattern, $nextPath) === 1;
+        }
+
+        $normalizedSource = static::normalizePath($sourcePath, self::MATCH_EXACT);
         if ($nextPath === $normalizedSource) {
             return true;
         }
@@ -279,7 +287,7 @@ class SeoRedirect extends Model
             }
 
             $hopParsed = parse_url((string) $rule['target_url']);
-            if (!is_array($hopParsed) || (!empty($hopParsed['host']) && strcasecmp((string) $hopParsed['host'], (string) parse_url((string) config('app.url'), PHP_URL_HOST)) !== 0)) {
+            if (!is_array($hopParsed) || (!empty($hopParsed['host']) && !static::isLocalHost((string) $hopParsed['host']))) {
                 return false;
             }
 
@@ -287,6 +295,37 @@ class SeoRedirect extends Model
         }
 
         return false;
+    }
+
+    public static function isLocalHost(string $host): bool
+    {
+        $host = strtolower(trim($host));
+        if ($host === '') {
+            return true;
+        }
+
+        $candidates = [];
+        $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
+        if (is_string($appHost) && $appHost !== '') {
+            $candidates[] = strtolower($appHost);
+        }
+
+        if (app()->bound('request')) {
+            try {
+                $reqHost = request()->getHost();
+                if (is_string($reqHost) && $reqHost !== '') {
+                    $candidates[] = strtolower($reqHost);
+                }
+            } catch (\Throwable) {
+            }
+        }
+
+        $canonicalHost = parse_url((string) SeoSetting::getValue('canonical_base', ''), PHP_URL_HOST);
+        if (is_string($canonicalHost) && $canonicalHost !== '') {
+            $candidates[] = strtolower($canonicalHost);
+        }
+
+        return in_array($host, array_unique($candidates), true);
     }
 
     public static function flushCache(): void

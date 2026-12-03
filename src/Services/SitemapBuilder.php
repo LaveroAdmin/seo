@@ -52,62 +52,71 @@ class SitemapBuilder
                 $queryModifier($query);
             }
 
-            $models = $query->get();
-            if ($models->isEmpty()) {
-                return [];
-            }
-
-            $first = $models->first();
-            $morphType = $first instanceof Model ? $first->getMorphClass() : $modelClass;
-
-            $metaByKey = [];
+            $entries = [];
+            $hasMetaTable = false;
+            $metaTable = '';
+            $metaConn = null;
             try {
-                $metaTable = (new SeoModelMeta())->getTable();
-                $metaConn = (new SeoModelMeta())->getConnectionName();
-                if (Schema::connection($metaConn)->hasTable($metaTable)) {
-                    $ids = $models->map(static fn ($m) => (string) $m->getKey())->all();
-                    $metaByKey = SeoModelMeta::where('seoable_type', $morphType)
-                        ->whereIn('seoable_id', $ids)
-                        ->get()
-                        ->keyBy('seoable_id')
-                        ->all();
-                }
+                $metaInstance = new SeoModelMeta();
+                $metaTable = $metaInstance->getTable();
+                $metaConn = $metaInstance->getConnectionName();
+                $hasMetaTable = Schema::connection($metaConn)->hasTable($metaTable);
             } catch (\Throwable) {
             }
 
-            $entries = [];
-            foreach ($models as $item) {
-                if (!$item instanceof Model) {
+            foreach ($query->lazy(200)->chunk(200) as $chunk) {
+                $first = $chunk->first();
+                if (!$first instanceof Model) {
                     continue;
                 }
 
-                $meta = $metaByKey[(string) $item->getKey()] ?? null;
-                if ($meta instanceof SeoModelMeta) {
-                    if (!$meta->sitemap_include) {
+                $morphType = $first->getMorphClass();
+                $metaByKey = [];
+                if ($hasMetaTable) {
+                    try {
+                        $ids = $chunk->map(static fn ($m) => (string) $m->getKey())->all();
+                        $metaByKey = SeoModelMeta::where('seoable_type', $morphType)
+                            ->whereIn('seoable_id', $ids)
+                            ->get()
+                            ->keyBy('seoable_id')
+                            ->all();
+                    } catch (\Throwable) {
+                    }
+                }
+
+                foreach ($chunk as $item) {
+                    if (!$item instanceof Model) {
                         continue;
                     }
-                    if (str_contains(strtolower((string) ($meta->robots ?? '')), 'noindex')) {
+
+                    $meta = $metaByKey[(string) $item->getKey()] ?? null;
+                    if ($meta instanceof SeoModelMeta) {
+                        if (!$meta->sitemap_include) {
+                            continue;
+                        }
+                        if (str_contains(strtolower((string) ($meta->robots ?? '')), 'noindex')) {
+                            continue;
+                        }
+                    }
+
+                    $resolved = $urlResolver($item, $meta);
+                    if ($resolved === null || $resolved === false || $resolved === '') {
                         continue;
                     }
-                }
 
-                $resolved = $urlResolver($item, $meta);
-                if ($resolved === null || $resolved === false || $resolved === '') {
-                    continue;
-                }
+                    $entry = is_string($resolved) ? ['loc' => $resolved] : (array) $resolved;
+                    if ($meta instanceof SeoModelMeta) {
+                        $entry['priority'] = $entry['priority'] ?? $meta->sitemap_priority;
+                        $entry['changefreq'] = $entry['changefreq'] ?? $meta->sitemap_changefreq;
+                    }
+                    if (!isset($entry['lastmod']) && isset($item->updated_at) && $item->updated_at) {
+                        $entry['lastmod'] = method_exists($item->updated_at, 'toAtomString')
+                            ? $item->updated_at->toAtomString()
+                            : (string) $item->updated_at;
+                    }
 
-                $entry = is_string($resolved) ? ['loc' => $resolved] : (array) $resolved;
-                if ($meta instanceof SeoModelMeta) {
-                    $entry['priority'] = $entry['priority'] ?? $meta->sitemap_priority;
-                    $entry['changefreq'] = $entry['changefreq'] ?? $meta->sitemap_changefreq;
+                    $entries[] = $entry;
                 }
-                if (!isset($entry['lastmod']) && isset($item->updated_at) && $item->updated_at) {
-                    $entry['lastmod'] = method_exists($item->updated_at, 'toAtomString')
-                        ? $item->updated_at->toAtomString()
-                        : (string) $item->updated_at;
-                }
-
-                $entries[] = $entry;
             }
 
             return $entries;
@@ -386,7 +395,7 @@ class SitemapBuilder
 
         $path = SeoRedirect::normalizePath($locInput);
 
-        if (isset($redirects[$path])) {
+        if (isset($redirects[$path]) || SeoRedirect::matchRequestPath($path) !== null) {
             return;
         }
 

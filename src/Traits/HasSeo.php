@@ -4,13 +4,19 @@ namespace LaveroAdmin\Admin\Seo\Traits;
 
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 use LaveroAdmin\Admin\Seo\Models\SeoModelMeta;
+use LaveroAdmin\Admin\Seo\Services\SitemapBuilder;
 
 trait HasSeo
 {
     public static function bootHasSeo(): void
     {
+        static::saved(static function (): void {
+            SitemapBuilder::flushCache();
+        });
+
         static::deleted(static function ($model): void {
             SeoModelMeta::deleteForModel($model);
+            SitemapBuilder::flushCache();
         });
     }
 
@@ -61,9 +67,9 @@ trait HasSeo
             'title'         => $this->seo_title ?? $this->meta_title ?? $this->title ?? $this->name ?? null,
             'description'   => $this->seo_description ?? $this->meta_description ?? $this->excerpt ?? null,
             'keywords'      => $this->seo_keywords ?? $this->meta_keywords ?? null,
-            'robots'        => $this->seo_robots ?? null,
+            'robots'        => $this->seo_robots ?? $this->robots ?? null,
             'canonical_url' => $this->canonical_url ?? null,
-            'og_image'      => $this->og_image ?? $this->image ?? $this->cover ?? null,
+            'og_image'      => $this->og_image ?? $this->featured_image ?? $this->image ?? $this->cover ?? null,
             'og_type'       => $this->og_type ?? 'article',
         ];
 
@@ -72,17 +78,21 @@ trait HasSeo
         }
 
         $merged = [
-            'title'          => $meta->title ?: ($fallback['title'] ?? null),
-            'description'    => $meta->description ?: ($fallback['description'] ?? null),
-            'keywords'       => $meta->keywords ?: ($fallback['keywords'] ?? null),
-            'robots'         => $meta->robots ?: ($fallback['robots'] ?? null),
-            'canonical_url'  => $meta->canonical_url ?: ($fallback['canonical_url'] ?? null),
-            'og_title'       => $meta->og_title ?: null,
-            'og_description' => $meta->og_description ?: null,
-            'og_image'       => $meta->og_image ?: ($fallback['og_image'] ?? null),
-            'og_type'        => $meta->og_type ?: ($fallback['og_type'] ?? null),
-            'schema'         => $meta->schema_json ?: null,
-            'extra'          => is_array($meta->extra) ? $meta->extra : [],
+            'title'               => $meta->title ?: ($fallback['title'] ?? null),
+            'raw_title'           => (bool) ($meta->raw_title ?? false),
+            'description'         => $meta->description ?: ($fallback['description'] ?? null),
+            'keywords'            => $meta->keywords ?: ($fallback['keywords'] ?? null),
+            'robots'              => $meta->robots ?: ($fallback['robots'] ?? null),
+            'canonical_url'       => $meta->canonical_url ?: ($fallback['canonical_url'] ?? null),
+            'og_title'            => $meta->og_title ?: null,
+            'og_description'      => $meta->og_description ?: null,
+            'og_image'            => $meta->og_image ?: ($fallback['og_image'] ?? null),
+            'og_type'             => $meta->og_type ?: ($fallback['og_type'] ?? null),
+            'twitter_card'        => $meta->twitter_card ?: null,
+            'twitter_title'       => $meta->twitter_title ?: null,
+            'twitter_description' => $meta->twitter_description ?: null,
+            'schema'              => $meta->schema_json ?: null,
+            'extra'               => is_array($meta->extra) ? $meta->extra : [],
         ];
 
         return array_filter($merged, static fn ($value) => $value !== null && $value !== '' && $value !== []);

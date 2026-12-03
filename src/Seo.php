@@ -14,6 +14,7 @@ use LaveroAdmin\Admin\Grid;
 use LaveroAdmin\Admin\Seo\Models\SeoField;
 use LaveroAdmin\Admin\Seo\Models\SeoModelMeta;
 use LaveroAdmin\Admin\Seo\Services\SitemapBuilder;
+use LaveroAdmin\Admin\Seo\Services\SlugRedirectService;
 use LaveroAdmin\Admin\Show;
 
 class Seo extends Extension
@@ -50,6 +51,16 @@ class Seo extends Extension
     public static function registerMetaField(string $key, array $definition): void
     {
         SeoField::registerField($key, $definition);
+    }
+
+    /**
+     * Register Eloquent models for automatic 301 redirects when their slug changes.
+     *
+     * @param array<class-string<Model>, string|array{pattern: string, label?: string}> $models
+     */
+    public static function trackSlugRedirects(array $models): void
+    {
+        SlugRedirectService::registerModels($models);
     }
 
     /**
@@ -144,30 +155,39 @@ class Seo extends Extension
             return;
         }
 
+        $driver = $eloquent->getConnection()->getDriverName();
+        $castType = match ($driver) {
+            'pgsql' => 'VARCHAR',
+            'sqlite' => 'TEXT',
+            'sqlsrv' => 'VARCHAR(64)',
+            default => 'CHAR',
+        };
+        $castColumn = DB::raw("CAST({$modelTable}.{$modelKey} AS {$castType})");
+
         $filter->scope('seo_missing', trans('lavero-admin-seo::seo.filter_seo_missing'))
-            ->whereNotExists(static function ($q) use ($metaTable, $morphType, $modelTable, $modelKey): void {
+            ->whereNotExists(static function ($q) use ($metaTable, $morphType, $castColumn): void {
                 $q->select(DB::raw(1))
                     ->from($metaTable)
-                    ->whereColumn("{$metaTable}.seoable_id", DB::raw("CAST({$modelTable}.{$modelKey} AS CHAR)"))
+                    ->whereColumn("{$metaTable}.seoable_id", $castColumn)
                     ->where("{$metaTable}.seoable_type", $morphType)
                     ->whereNotNull("{$metaTable}.title")
                     ->where("{$metaTable}.title", '<>', '');
             });
 
         $filter->scope('seo_noindex', trans('lavero-admin-seo::seo.filter_seo_noindex'))
-            ->whereExists(static function ($q) use ($metaTable, $morphType, $modelTable, $modelKey): void {
+            ->whereExists(static function ($q) use ($metaTable, $morphType, $castColumn): void {
                 $q->select(DB::raw(1))
                     ->from($metaTable)
-                    ->whereColumn("{$metaTable}.seoable_id", DB::raw("CAST({$modelTable}.{$modelKey} AS CHAR)"))
+                    ->whereColumn("{$metaTable}.seoable_id", $castColumn)
                     ->where("{$metaTable}.seoable_type", $morphType)
                     ->where("{$metaTable}.robots", 'like', '%noindex%');
             });
 
         $filter->scope('seo_no_sitemap', trans('lavero-admin-seo::seo.filter_seo_no_sitemap'))
-            ->whereExists(static function ($q) use ($metaTable, $morphType, $modelTable, $modelKey): void {
+            ->whereExists(static function ($q) use ($metaTable, $morphType, $castColumn): void {
                 $q->select(DB::raw(1))
                     ->from($metaTable)
-                    ->whereColumn("{$metaTable}.seoable_id", DB::raw("CAST({$modelTable}.{$modelKey} AS CHAR)"))
+                    ->whereColumn("{$metaTable}.seoable_id", $castColumn)
                     ->where("{$metaTable}.seoable_type", $morphType)
                     ->where("{$metaTable}.sitemap_include", false);
             });
@@ -208,6 +228,7 @@ class Seo extends Extension
 
             $router->get('seo/redirects/export', 'LaveroAdmin\Admin\Seo\Controllers\RedirectController@export')->name('seo.redirects.export');
             $router->post('seo/redirects/import', 'LaveroAdmin\Admin\Seo\Controllers\RedirectController@import')->name('seo.redirects.import');
+            $router->post('seo/redirects/toggle-slug-auto', 'LaveroAdmin\Admin\Seo\Controllers\RedirectController@toggleSlugAuto')->name('seo.redirects.toggle-slug-auto');
             $router->resource('seo/redirects', 'LaveroAdmin\Admin\Seo\Controllers\RedirectController', ['as' => 'seo']);
 
             $router->get('seo/404', 'LaveroAdmin\Admin\Seo\Controllers\NotFoundController@index')->name('seo.404');
@@ -224,62 +245,70 @@ class Seo extends Extension
 
     public static function import(): void
     {
-        parent::createMenu('SEO', '', 'icon-search', 0, [
-            [
-                'title' => 'Overview',
-                'path'  => 'seo',
-                'uri'   => 'seo',
-                'icon'  => 'icon-tachometer-alt',
-            ],
-            [
-                'title' => 'Meta Settings',
-                'path'  => 'seo/settings',
-                'uri'   => 'seo/settings',
-                'icon'  => 'icon-cog',
-            ],
-            [
-                'title' => 'Page Meta',
-                'path'  => 'seo/meta',
-                'uri'   => 'seo/meta',
-                'icon'  => 'icon-tags',
-            ],
-            [
-                'title' => 'Model Meta',
-                'path'  => 'seo/model-meta',
-                'uri'   => 'seo/model-meta',
-                'icon'  => 'icon-layer-group',
-            ],
-            [
-                'title' => 'SEO Fields',
-                'path'  => 'seo/fields',
-                'uri'   => 'seo/fields',
-                'icon'  => 'icon-sliders-h',
-            ],
-            [
-                'title' => 'Redirects',
-                'path'  => 'seo/redirects',
-                'uri'   => 'seo/redirects',
-                'icon'  => 'icon-directions',
-            ],
-            [
-                'title' => '404 Monitor',
-                'path'  => 'seo/404',
-                'uri'   => 'seo/404',
-                'icon'  => 'icon-exclamation-triangle',
-            ],
-            [
-                'title' => 'Sitemap',
-                'path'  => 'seo/sitemap',
-                'uri'   => 'seo/sitemap',
-                'icon'  => 'icon-sitemap',
-            ],
-            [
-                'title' => 'robots.txt',
-                'path'  => 'seo/robots',
-                'uri'   => 'seo/robots',
-                'icon'  => 'icon-file-alt',
-            ],
-        ]);
+        $menuModel = config('admin.database.menu_model', \LaveroAdmin\Admin\Auth\Database\Menu::class);
+
+        $t = static function (string $key, string $fallback): string {
+            $translated = trans('lavero-admin-seo::seo.' . $key);
+
+            return $translated !== 'lavero-admin-seo::seo.' . $key ? $translated : $fallback;
+        };
+
+        $items = [
+            ['title' => $t('overview_title', 'Overview'), 'uri' => 'seo', 'icon' => 'icon-tachometer-alt'],
+            ['title' => $t('settings_title', 'Meta Settings'), 'uri' => 'seo/settings', 'icon' => 'icon-cog'],
+            ['title' => $t('meta_title', 'Page Meta'), 'uri' => 'seo/meta', 'icon' => 'icon-tags'],
+            ['title' => $t('model_meta_title', 'Model Meta'), 'uri' => 'seo/model-meta', 'icon' => 'icon-layer-group'],
+            ['title' => $t('fields_title', 'SEO Fields'), 'uri' => 'seo/fields', 'icon' => 'icon-sliders-h'],
+            ['title' => $t('redirects', 'Redirects'), 'uri' => 'seo/redirects', 'icon' => 'icon-directions'],
+        ];
+
+        if (config('admin.extensions.seo.monitor_404', true)) {
+            $items[] = ['title' => $t('not_found_title', '404 Monitor'), 'uri' => 'seo/404', 'icon' => 'icon-exclamation-triangle'];
+        }
+
+        $items[] = ['title' => 'Sitemap', 'uri' => 'seo/sitemap', 'icon' => 'icon-sitemap'];
+        $items[] = ['title' => 'robots.txt', 'uri' => 'seo/robots', 'icon' => 'icon-file-alt'];
+
+        if (class_exists($menuModel)) {
+            $parent = $menuModel::where('title', 'SEO')->where('uri', '')->first();
+            if (!$parent) {
+                $maxOrder = (int) $menuModel::max('order');
+                $parent = $menuModel::create([
+                    'parent_id' => 0,
+                    'order'     => $maxOrder + 1,
+                    'title'     => 'SEO',
+                    'icon'      => 'icon-search',
+                    'uri'       => '',
+                ]);
+            }
+
+            $order = (int) $menuModel::where('parent_id', $parent->id)->max('order');
+            foreach ($items as $item) {
+                $existing = $menuModel::where('uri', $item['uri'])->first();
+                if ($existing) {
+                    $existing->update([
+                        'title' => $item['title'],
+                        'icon'  => $item['icon'],
+                    ]);
+                } else {
+                    $menuModel::create([
+                        'parent_id' => $parent->id,
+                        'order'     => ++$order,
+                        'title'     => $item['title'],
+                        'icon'      => $item['icon'],
+                        'uri'       => $item['uri'],
+                    ]);
+                }
+            }
+        } else {
+            $legacy = array_map(static fn (array $item) => [
+                'title' => $item['title'],
+                'path'  => $item['uri'],
+                'uri'   => $item['uri'],
+                'icon'  => $item['icon'],
+            ], $items);
+            parent::createMenu('SEO', '', 'icon-search', 0, $legacy);
+        }
 
         parent::createPermission('SEO Manager', 'ext.seo', 'seo*');
     }

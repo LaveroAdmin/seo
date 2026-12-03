@@ -50,7 +50,7 @@
     }
 </style>
 
-<form action="{{ route('seo.settings.save') }}" method="POST" pjax-container>
+<form action="{{ route('seo.settings.save') }}" method="POST" enctype="multipart/form-data" pjax-container>
     @csrf
     <div class="card seo-settings-card">
         <div class="card-header">
@@ -155,7 +155,7 @@
                 {{-- OpenGraph & Twitter --}}
                 <div class="tab-pane fade" id="seo-tab-social" role="tabpanel">
                     <div class="row g-3">
-                        <div class="col-12 col-md-6">
+                        <div class="col-12 col-md-4">
                             <label class="form-label fw-semibold">{{ trans('lavero-admin-seo::seo.default_og_type') }}</label>
                             <select name="default_og_type" class="form-select">
                                 @foreach(['website', 'article', 'product'] as $ogType)
@@ -163,9 +163,14 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div class="col-12 col-md-6">
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-semibold">og:locale</label>
+                            <input type="text" name="og_locale" class="form-control" value="{{ $settings['og_locale'] ?? '' }}" placeholder="ru_RU">
+                        </div>
+                        <div class="col-12 col-md-4">
                             <label class="form-label fw-semibold">{{ trans('lavero-admin-seo::seo.default_og_image') }}</label>
-                            <input type="text" name="default_og_image" class="form-control" value="{{ $settings['default_og_image'] ?? '' }}" placeholder="/storage/og-default.jpg">
+                            <input type="text" name="default_og_image" class="form-control mb-1" value="{{ $settings['default_og_image'] ?? '' }}" placeholder="/storage/og-default.jpg">
+                            <input type="file" name="default_og_image_file" accept="image/*" class="form-control form-control-sm">
                         </div>
                         <div class="col-12 col-md-6">
                             <label class="form-label fw-semibold">{{ trans('lavero-admin-seo::seo.twitter_card') }}</label>
@@ -216,7 +221,38 @@
                         </div>
                         <div class="col-12 col-md-4">
                             <label class="form-label fw-semibold">{{ trans('lavero-admin-seo::seo.org_logo') }}</label>
-                            <input type="text" name="org_logo" class="form-control" value="{{ $settings['org_logo'] ?? '' }}" placeholder="/storage/logo.png">
+                            <input type="text" name="org_logo" class="form-control mb-1" value="{{ $settings['org_logo'] ?? '' }}" placeholder="/storage/logo.png">
+                            <input type="file" name="org_logo_file" accept="image/*" class="form-control form-control-sm">
+                        </div>
+
+                        <div class="col-12">
+                            <hr class="my-2">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="seo-person-schema" name="person_schema_enabled" value="1" @checked(($settings['person_schema_enabled'] ?? '0') === '1')>
+                                <label class="form-check-label fw-semibold" for="seo-person-schema">{{ trans('lavero-admin-seo::seo.person_schema_enabled') }}</label>
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-semibold">{{ trans('lavero-admin-seo::seo.person_name') }}</label>
+                            <input type="text" name="person_name" class="form-control" value="{{ $settings['person_name'] ?? '' }}">
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-semibold">{{ trans('lavero-admin-seo::seo.person_location') }}</label>
+                            <input type="text" name="person_location" class="form-control" value="{{ $settings['person_location'] ?? '' }}" placeholder="Moscow, Russia">
+                        </div>
+                        <div class="col-12 col-md-4">
+                            <label class="form-label fw-semibold">{{ trans('lavero-admin-seo::seo.person_image') }}</label>
+                            <input type="text" name="person_image" class="form-control mb-1" value="{{ $settings['person_image'] ?? '' }}" placeholder="/storage/avatar.jpg">
+                            <input type="file" name="person_image_file" accept="image/*" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">{{ trans('lavero-admin-seo::seo.person_description') }}</label>
+                            <textarea name="person_description" rows="2" class="form-control">{{ $settings['person_description'] ?? '' }}</textarea>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label fw-semibold">{{ trans('lavero-admin-seo::seo.person_same_as') }}</label>
+                            <textarea name="person_same_as" rows="2" class="form-control font-monospace" placeholder="https://github.com/username&#10;https://t.me/username">{{ $settings['person_same_as'] ?? '' }}</textarea>
                         </div>
 
                         <div class="col-12">

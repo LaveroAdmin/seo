@@ -100,9 +100,11 @@ class SeoServiceProvider extends ServiceProvider
             }
         }
 
-        Event::listen(RequestHandled::class, static function (RequestHandled $event): void {
-            SeoMiddleware::recordNotFoundIfNeeded($event->request, $event->response);
-        });
+        if (config('admin.extensions.seo.monitor_404', true)) {
+            Event::listen(RequestHandled::class, static function (RequestHandled $event): void {
+                SeoMiddleware::recordNotFoundIfNeeded($event->request, $event->response);
+            });
+        }
     }
 
     protected function registerBladeDirectives(): void

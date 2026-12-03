@@ -10,6 +10,7 @@ use LaveroAdmin\Admin\Form;
 use LaveroAdmin\Admin\Grid;
 use LaveroAdmin\Admin\Seo\Models\SeoNotFoundLog;
 use LaveroAdmin\Admin\Seo\Models\SeoRedirect;
+use LaveroAdmin\Admin\Seo\Services\SlugRedirectService;
 use LaveroAdmin\Admin\Show;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -160,6 +161,16 @@ class RedirectController extends AdminController
             }
 
             $ignoreId = $form->model()->exists ? (int) $form->model()->getKey() : null;
+            $normalizedSource = SeoRedirect::normalizePath($source, $matchType);
+            $duplicateExists = SeoRedirect::where('source_path', $normalizedSource)
+                ->when($ignoreId !== null, static fn ($q) => $q->where('id', '!=', $ignoreId))
+                ->exists();
+            if ($duplicateExists) {
+                return back()->withInput()->withErrors(new MessageBag([
+                    'source_path' => trans('lavero-admin-seo::seo.duplicate_source_path'),
+                ]));
+            }
+
             if ($status !== 410 && SeoRedirect::wouldCreateLoop($source, $target, $matchType, $ignoreId)) {
                 return back()->withInput()->withErrors(new MessageBag([
                     'target_url' => trans('lavero-admin-seo::seo.redirect_loop_detected'),
@@ -300,6 +311,19 @@ class RedirectController extends AdminController
             'imported' => $imported,
             'skipped'  => $skipped,
         ]), 'success');
+
+        return redirect()->route('seo.redirects.index');
+    }
+
+    public function toggleSlugAuto(Request $request): RedirectResponse
+    {
+        $enabled = $request->boolean('enabled', !SlugRedirectService::isEnabled());
+        SlugRedirectService::setEnabled($enabled);
+
+        admin_toastr(
+            trans($enabled ? 'lavero-admin-seo::seo.auto_slug_redirects_enabled' : 'lavero-admin-seo::seo.auto_slug_redirects_disabled'),
+            'success'
+        );
 
         return redirect()->route('seo.redirects.index');
     }

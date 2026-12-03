@@ -1,4 +1,14 @@
+@php
+    $autoSlugEnabled = \LaveroAdmin\Admin\Seo\Services\SlugRedirectService::isEnabled();
+@endphp
 <div class="d-inline-flex flex-wrap gap-1 align-items-center">
+    <form action="{{ route('seo.redirects.toggle-slug-auto') }}" method="POST" class="d-inline" pjax-container>
+        @csrf
+        <input type="hidden" name="enabled" value="{{ $autoSlugEnabled ? '0' : '1' }}">
+        <button type="submit" class="btn btn-sm {{ $autoSlugEnabled ? 'btn-outline-success' : 'btn-outline-secondary' }}">
+            <i class="icon-sync-alt me-1"></i>{{ trans('lavero-admin-seo::seo.auto_slug_redirects') }}: {{ $autoSlugEnabled ? trans('lavero-admin-seo::seo.enabled') : trans('lavero-admin-seo::seo.disabled') }}
+        </button>
+    </form>
     <a href="{{ route('seo.redirects.export') }}" class="btn btn-sm btn-outline-secondary">
         <i class="icon-download me-1"></i>{{ trans('lavero-admin-seo::seo.export_csv') }}
     </a>

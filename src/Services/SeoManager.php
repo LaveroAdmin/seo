@@ -2,7 +2,9 @@
 
 namespace LaveroAdmin\Admin\Seo\Services;
 
+use Closure;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 use LaveroAdmin\Admin\Seo\Models\SeoField;
 use LaveroAdmin\Admin\Seo\Models\SeoMeta;
 use LaveroAdmin\Admin\Seo\Models\SeoModelMeta;
@@ -38,6 +40,20 @@ class SeoManager
      * @var array<string, string>
      */
     protected array $alternates = [];
+
+    /**
+     * Extra <link> tags (RSS feeds, etc.).
+     *
+     * @var array<int, array{rel: string, type: string, href: string, title?: string}>
+     */
+    protected array $headLinks = [];
+
+    /**
+     * Optional custom placeholder resolvers applied to resolved text values.
+     *
+     * @var array<int, Closure>
+     */
+    protected static array $variableResolvers = [];
 
     protected ?string $modelClass = null;
 
@@ -81,7 +97,7 @@ class SeoManager
 
     public function setOg(array $og): self
     {
-        foreach (['og_title', 'og_description', 'og_image', 'og_type'] as $key) {
+        foreach (['og_title', 'og_description', 'og_image', 'og_type', 'og_locale'] as $key) {
             $short = str_replace('og_', '', $key);
             if (isset($og[$key])) {
                 $this->runtime[$key] = (string) $og[$key];
@@ -91,6 +107,48 @@ class SeoManager
         }
 
         return $this;
+    }
+
+    /**
+     * @param array{card?: string, twitter_card?: string, title?: string, twitter_title?: string, description?: string, twitter_description?: string, site?: string, twitter_site?: string} $twitter
+     */
+    public function setTwitter(array $twitter): self
+    {
+        foreach (['twitter_card', 'twitter_title', 'twitter_description', 'twitter_site'] as $key) {
+            $short = str_replace('twitter_', '', $key);
+            if (isset($twitter[$key])) {
+                $this->runtime[$key] = (string) $twitter[$key];
+            } elseif (isset($twitter[$short])) {
+                $this->runtime[$key] = (string) $twitter[$short];
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * Add a custom <link> tag to <head> (e.g. RSS feed).
+     */
+    public function addHeadLink(string $rel, string $href, ?string $type = null, ?string $title = null): self
+    {
+        $this->headLinks[] = array_filter([
+            'rel'   => $rel,
+            'href'  => $href,
+            'type'  => $type,
+            'title' => $title,
+        ], static fn ($v) => $v !== null && $v !== '');
+
+        return $this;
+    }
+
+    public function addRssFeed(string $href, ?string $title = null): self
+    {
+        return $this->addHeadLink('alternate', $href, 'application/rss+xml', $title);
+    }
+
+    public static function registerVariableResolver(Closure $resolver): void
+    {
+        static::$variableResolvers[] = $resolver;
     }
 
     public function addSchema(array|string $schema): self
@@ -111,23 +169,31 @@ class SeoManager
             $data = (array) $model->getSeoData();
         } elseif ($model instanceof Model && ($meta = SeoModelMeta::forModel($model))) {
             $data = array_filter([
-                'title'          => $meta->title,
-                'description'    => $meta->description,
-                'keywords'       => $meta->keywords,
-                'robots'         => $meta->robots,
-                'canonical_url'  => $meta->canonical_url,
-                'og_title'       => $meta->og_title,
-                'og_description' => $meta->og_description,
-                'og_image'       => $meta->og_image,
-                'og_type'        => $meta->og_type,
-                'schema'         => $meta->schema_json,
-                'extra'          => is_array($meta->extra) ? $meta->extra : [],
-            ], static fn ($v) => $v !== null && $v !== '' && $v !== []);
+                'title'               => $meta->title,
+                'raw_title'           => (bool) ($meta->raw_title ?? false),
+                'description'         => $meta->description,
+                'keywords'            => $meta->keywords,
+                'robots'              => $meta->robots,
+                'canonical_url'       => $meta->canonical_url,
+                'og_title'            => $meta->og_title,
+                'og_description'      => $meta->og_description,
+                'og_image'            => $meta->og_image,
+                'og_type'             => $meta->og_type,
+                'twitter_card'        => $meta->twitter_card,
+                'twitter_title'       => $meta->twitter_title,
+                'twitter_description' => $meta->twitter_description,
+                'schema'              => $meta->schema_json,
+                'extra'               => is_array($meta->extra) ? $meta->extra : [],
+            ], static fn ($v) => $v !== null && $v !== '' && $v !== [] && $v !== false);
         } else {
             $data = [];
         }
 
-        foreach (['title', 'description', 'keywords', 'robots', 'canonical_url', 'og_title', 'og_description', 'og_image', 'og_type'] as $field) {
+        if (!empty($data['raw_title'])) {
+            $this->runtime['title_raw'] = true;
+        }
+
+        foreach (['title', 'description', 'keywords', 'robots', 'canonical_url', 'og_title', 'og_description', 'og_image', 'og_type', 'twitter_card', 'twitter_title', 'twitter_description'] as $field) {
             if (!empty($data[$field])) {
                 $this->runtime[$field] = (string) $data[$field];
             }
@@ -226,7 +292,20 @@ class SeoManager
             $schema['description'] = (string) $article['description'];
         }
         if (!empty($article['url'])) {
-            $schema['mainEntityOfPage'] = $this->absolutizeUrl((string) $article['url'], $settings);
+            $absUrl = $this->absolutizeUrl((string) $article['url'], $settings);
+            $schema['url'] = $absUrl;
+            $schema['mainEntityOfPage'] = [
+                '@type' => 'WebPage',
+                '@id'   => $absUrl,
+            ];
+        }
+        if (!empty($article['inLanguage'])) {
+            $schema['inLanguage'] = (string) $article['inLanguage'];
+        }
+        if (!empty($article['keywords'])) {
+            $schema['keywords'] = is_array($article['keywords'])
+                ? implode(', ', $article['keywords'])
+                : (string) $article['keywords'];
         }
         if (!empty($article['image'])) {
             $schema['image'] = $this->absolutizeUrl((string) $article['image'], $settings);
@@ -241,6 +320,11 @@ class SeoManager
             $schema['author'] = is_array($article['author'])
                 ? $article['author']
                 : ['@type' => 'Person', 'name' => (string) $article['author']];
+        }
+        if (!empty($article['publisher'])) {
+            $schema['publisher'] = is_array($article['publisher'])
+                ? $article['publisher']
+                : ['@type' => 'Organization', 'name' => (string) $article['publisher']];
         }
 
         return $this->addSchema($schema);
@@ -294,6 +378,7 @@ class SeoManager
         $this->schemas = [];
         $this->extra = [];
         $this->alternates = [];
+        $this->headLinks = [];
         $this->modelClass = null;
         $this->rendered = false;
     }
@@ -320,19 +405,25 @@ class SeoManager
             $settings['default_title'] ?? null,
         ]);
 
-        $title = $this->formatTitle($rawTitle, $siteName, $settings);
+        $isRawTitle = !empty($this->runtime['title_raw']) || !empty($metaRule['raw_title']);
+        $title = $this->applyPlaceholders(
+            $this->formatTitle($rawTitle, $siteName, $settings, $isRawTitle),
+            $resolvedPath,
+            $siteName,
+            $settings
+        );
 
-        $description = $this->firstNonEmpty([
+        $description = $this->applyPlaceholders($this->firstNonEmpty([
             $this->runtime['description'] ?? null,
             $metaRule['description'] ?? null,
             $settings['default_description'] ?? null,
-        ]);
+        ]), $resolvedPath, $siteName, $settings);
 
-        $keywords = $this->firstNonEmpty([
+        $keywords = $this->applyPlaceholders($this->firstNonEmpty([
             $this->runtime['keywords'] ?? null,
             $metaRule['keywords'] ?? null,
             $settings['default_keywords'] ?? null,
-        ]);
+        ]), $resolvedPath, $siteName, $settings);
 
         $robots = $this->firstNonEmpty([
             $this->runtime['robots'] ?? null,
@@ -342,17 +433,17 @@ class SeoManager
 
         $canonical = $this->resolveCanonicalUrl($resolvedPath, $metaRule, $settings);
 
-        $ogTitle = $this->firstNonEmpty([
+        $ogTitle = $this->applyPlaceholders($this->firstNonEmpty([
             $this->runtime['og_title'] ?? null,
             $metaRule['og_title'] ?? null,
             $rawTitle !== '' ? $rawTitle : $title,
-        ]);
+        ]), $resolvedPath, $siteName, $settings);
 
-        $ogDescription = $this->firstNonEmpty([
+        $ogDescription = $this->applyPlaceholders($this->firstNonEmpty([
             $this->runtime['og_description'] ?? null,
             $metaRule['og_description'] ?? null,
             $description,
-        ]);
+        ]), $resolvedPath, $siteName, $settings);
 
         $ogImage = $this->absolutizeUrl($this->firstNonEmpty([
             $this->runtime['og_image'] ?? null,
@@ -366,6 +457,34 @@ class SeoManager
             $settings['default_og_type'] ?? null,
             'website',
         ]);
+
+        $ogLocale = $this->firstNonEmpty([
+            $this->runtime['og_locale'] ?? null,
+            $settings['og_locale'] ?? null,
+        ]);
+
+        $explicitTwitterCard = $this->firstNonEmpty([
+            $this->runtime['twitter_card'] ?? null,
+            $metaRule['twitter_card'] ?? null,
+            $settings['twitter_card'] ?? null,
+        ]);
+        if ($explicitTwitterCard === '' || ($ogImage === '' && $explicitTwitterCard === 'summary_large_image' && empty($this->runtime['twitter_card']) && empty($metaRule['twitter_card']))) {
+            $twitterCard = $ogImage !== '' ? 'summary_large_image' : 'summary';
+        } else {
+            $twitterCard = $explicitTwitterCard;
+        }
+
+        $twitterTitle = $this->applyPlaceholders($this->firstNonEmpty([
+            $this->runtime['twitter_title'] ?? null,
+            $metaRule['twitter_title'] ?? null,
+            $ogTitle,
+        ]), $resolvedPath, $siteName, $settings);
+
+        $twitterDescription = $this->applyPlaceholders($this->firstNonEmpty([
+            $this->runtime['twitter_description'] ?? null,
+            $metaRule['twitter_description'] ?? null,
+            $ogDescription,
+        ]), $resolvedPath, $siteName, $settings);
 
         $schemas = $this->collectSchemas($metaRule, $settings);
 
@@ -382,9 +501,12 @@ class SeoManager
             'og_description'      => $ogDescription,
             'og_image'            => $ogImage,
             'og_type'             => $ogType,
+            'og_locale'           => $ogLocale,
             'site_name'           => $siteName,
-            'twitter_card'        => (string) ($settings['twitter_card'] ?? 'summary_large_image'),
-            'twitter_site'        => trim((string) ($settings['twitter_site'] ?? '')),
+            'twitter_card'        => $twitterCard,
+            'twitter_title'       => $twitterTitle,
+            'twitter_description' => $twitterDescription,
+            'twitter_site'        => trim((string) ($this->runtime['twitter_site'] ?? $settings['twitter_site'] ?? '')),
             'google_verification' => trim((string) ($settings['google_verification'] ?? '')),
             'yandex_verification' => trim((string) ($settings['yandex_verification'] ?? '')),
             'bing_verification'   => trim((string) ($settings['bing_verification'] ?? '')),
@@ -429,6 +551,24 @@ class SeoManager
             }
         }
 
+        if (!empty($this->headLinks)) {
+            $settings = $settings ?? SeoSetting::allCached();
+            foreach ($this->headLinks as $hl) {
+                $absHref = $this->absolutizeUrl((string) $hl['href'], $settings);
+                if ($absHref === '') {
+                    continue;
+                }
+                $attrs = 'rel="' . e((string) $hl['rel']) . '"';
+                if (!empty($hl['type'])) {
+                    $attrs .= ' type="' . e((string) $hl['type']) . '"';
+                }
+                if (!empty($hl['title'])) {
+                    $attrs .= ' title="' . e((string) $hl['title']) . '"';
+                }
+                $lines[] = '<link ' . $attrs . ' href="' . e($absHref) . '">';
+            }
+        }
+
         $verificationMap = [
             'google-site-verification' => $data['google_verification'],
             'yandex-verification'      => $data['yandex_verification'],
@@ -441,36 +581,41 @@ class SeoManager
         }
 
         // OpenGraph tags
-        if ($data['og_type'] !== '') {
-            $lines[] = '<meta property="og:type" content="' . e($data['og_type']) . '">';
-        }
-        if ($data['site_name'] !== '') {
-            $lines[] = '<meta property="og:site_name" content="' . e($data['site_name']) . '">';
-        }
-        if ($data['og_title'] !== '') {
-            $lines[] = '<meta property="og:title" content="' . e($data['og_title']) . '">';
-        }
-        if ($data['og_description'] !== '') {
-            $lines[] = '<meta property="og:description" content="' . e($data['og_description']) . '">';
-        }
-        if ($data['canonical_url'] !== '') {
-            $lines[] = '<meta property="og:url" content="' . e($data['canonical_url']) . '">';
-        }
-        if ($data['og_image'] !== '') {
-            $lines[] = '<meta property="og:image" content="' . e($data['og_image']) . '">';
+        if (!in_array('og', $skip, true)) {
+            if ($data['og_type'] !== '') {
+                $lines[] = '<meta property="og:type" content="' . e($data['og_type']) . '">';
+            }
+            if ($data['og_locale'] !== '') {
+                $lines[] = '<meta property="og:locale" content="' . e($data['og_locale']) . '">';
+            }
+            if ($data['site_name'] !== '') {
+                $lines[] = '<meta property="og:site_name" content="' . e($data['site_name']) . '">';
+            }
+            if ($data['og_title'] !== '') {
+                $lines[] = '<meta property="og:title" content="' . e($data['og_title']) . '">';
+            }
+            if ($data['og_description'] !== '') {
+                $lines[] = '<meta property="og:description" content="' . e($data['og_description']) . '">';
+            }
+            if ($data['canonical_url'] !== '') {
+                $lines[] = '<meta property="og:url" content="' . e($data['canonical_url']) . '">';
+            }
+            if ($data['og_image'] !== '') {
+                $lines[] = '<meta property="og:image" content="' . e($data['og_image']) . '">';
+            }
         }
 
         // Twitter Card tags
-        if ($data['og_title'] !== '' || $data['og_description'] !== '' || $data['og_image'] !== '') {
-            $lines[] = '<meta name="twitter:card" content="' . e($data['twitter_card'] ?: 'summary_large_image') . '">';
+        if (!in_array('twitter', $skip, true) && ($data['twitter_title'] !== '' || $data['twitter_description'] !== '' || $data['og_image'] !== '')) {
+            $lines[] = '<meta name="twitter:card" content="' . e($data['twitter_card']) . '">';
             if ($data['twitter_site'] !== '') {
                 $lines[] = '<meta name="twitter:site" content="' . e($data['twitter_site']) . '">';
             }
-            if ($data['og_title'] !== '') {
-                $lines[] = '<meta name="twitter:title" content="' . e($data['og_title']) . '">';
+            if ($data['twitter_title'] !== '') {
+                $lines[] = '<meta name="twitter:title" content="' . e($data['twitter_title']) . '">';
             }
-            if ($data['og_description'] !== '') {
-                $lines[] = '<meta name="twitter:description" content="' . e($data['og_description']) . '">';
+            if ($data['twitter_description'] !== '') {
+                $lines[] = '<meta name="twitter:description" content="' . e($data['twitter_description']) . '">';
             }
             if ($data['og_image'] !== '') {
                 $lines[] = '<meta name="twitter:image" content="' . e($data['og_image']) . '">';
@@ -481,13 +626,15 @@ class SeoManager
             $lines[] = $extraLine;
         }
 
-        foreach ($data['schemas'] as $schema) {
-            $encoded = json_encode(
-                $schema,
-                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
-            );
-            if (is_string($encoded) && $encoded !== '') {
-                $lines[] = '<script type="application/ld+json">' . $encoded . '</script>';
+        if (!in_array('schema', $skip, true)) {
+            foreach ($data['schemas'] as $schema) {
+                $encoded = json_encode(
+                    $schema,
+                    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+                );
+                if (is_string($encoded) && $encoded !== '') {
+                    $lines[] = '<script type="application/ld+json">' . $encoded . '</script>';
+                }
             }
         }
 
@@ -566,6 +713,15 @@ class SeoManager
         if (preg_match('/<link\b[^>]*rel=["\']canonical["\']/i', $html) === 1) {
             $skip[] = 'canonical';
         }
+        if (preg_match('/<meta\b[^>]*property=["\']og:title["\']/i', $html) === 1) {
+            $skip[] = 'og';
+        }
+        if (preg_match('/<meta\b[^>]*name=["\']twitter:card["\']/i', $html) === 1) {
+            $skip[] = 'twitter';
+        }
+        if (preg_match('/<script\b[^>]*type=["\']application\/ld\+json["\']/i', $html) === 1) {
+            $skip[] = 'schema';
+        }
 
         $tags = $this->render($path, $skip);
         if ($tags === '') {
@@ -588,9 +744,9 @@ class SeoManager
         return '/';
     }
 
-    protected function formatTitle(string $rawTitle, string $siteName, array $settings): string
+    protected function formatTitle(string $rawTitle, string $siteName, array $settings, bool $isRaw = false): string
     {
-        if (!empty($this->runtime['title_raw'])) {
+        if ($isRaw) {
             return $rawTitle;
         }
 
@@ -614,6 +770,38 @@ class SeoManager
             [$rawTitle, $separator, $siteName],
             $template
         ));
+    }
+
+    protected function applyPlaceholders(string $text, string $path, string $siteName, array $settings): string
+    {
+        if ($text === '') {
+            return '';
+        }
+
+        $base = rtrim(trim((string) ($settings['canonical_base'] ?? '')), '/');
+        if ($base === '') {
+            $base = rtrim(url('/'), '/');
+        }
+        $host = (string) (parse_url($base, PHP_URL_HOST) ?: (app()->bound('request') ? request()->getHost() : ''));
+        $fullUrl = $path === '/' ? $base . '/' : $base . $path;
+
+        $replaced = str_replace(
+            ['{domain}', '{host}', '{url}', '{year}', '{site_name}'],
+            [$base, $host, $fullUrl, date('Y'), $siteName],
+            $text
+        );
+
+        foreach (static::$variableResolvers as $resolver) {
+            try {
+                $res = $resolver($replaced, $path, $settings);
+                if (is_string($res)) {
+                    $replaced = $res;
+                }
+            } catch (\Throwable) {
+            }
+        }
+
+        return $replaced;
     }
 
     protected function resolveCanonicalUrl(string $path, array $metaRule, array $settings): string
@@ -643,6 +831,22 @@ class SeoManager
 
         if (preg_match('#^https?://#i', $trimmed)) {
             return $trimmed;
+        }
+
+        if (!str_starts_with($trimmed, '/')) {
+            $disk = (string) config('admin.upload.disk', '');
+            if ($disk !== '') {
+                try {
+                    $storageUrl = Storage::disk($disk)->url($trimmed);
+                    if (is_string($storageUrl) && $storageUrl !== '') {
+                        if (preg_match('#^https?://#i', $storageUrl)) {
+                            return $storageUrl;
+                        }
+                        $trimmed = $storageUrl;
+                    }
+                } catch (\Throwable) {
+                }
+            }
         }
 
         $base = rtrim(trim((string) ($settings['canonical_base'] ?? '')), '/');
@@ -675,6 +879,42 @@ class SeoManager
                     $orgSchema['logo'] = $this->absolutizeUrl((string) $settings['org_logo'], $settings);
                 }
                 $result[] = $orgSchema;
+            }
+        }
+
+        if (!in_array(strtolower((string) ($settings['person_schema_enabled'] ?? '0')), ['0', 'false', 'off', ''], true)) {
+            $personName = trim((string) ($settings['person_name'] ?? ''));
+            if ($personName !== '') {
+                $siteUrl = $this->absolutizeUrl('/', $settings);
+                $sameAsRaw = preg_split('/\r\n|\r|\n/', (string) ($settings['person_same_as'] ?? '')) ?: [];
+                $sameAs = array_values(array_filter(array_map('trim', $sameAsRaw), static fn (string $v) => $v !== ''));
+
+                $personSchema = array_filter([
+                    '@type'       => 'Person',
+                    '@id'         => rtrim($siteUrl, '/') . '#person',
+                    'name'        => $personName,
+                    'url'         => $siteUrl,
+                    'image'       => !empty($settings['person_image']) ? $this->absolutizeUrl((string) $settings['person_image'], $settings) : null,
+                    'description' => trim((string) ($settings['person_description'] ?? '')) ?: null,
+                    'address'     => trim((string) ($settings['person_location'] ?? '')) !== '' ? [
+                        '@type' => 'PostalAddress',
+                        'name'  => trim((string) $settings['person_location']),
+                    ] : null,
+                    'sameAs'      => !empty($sameAs) ? $sameAs : null,
+                ], static fn ($v) => $v !== null && $v !== '');
+
+                $wsSchema = [
+                    '@type'     => 'WebSite',
+                    '@id'       => rtrim($siteUrl, '/') . '#website',
+                    'name'      => trim((string) ($settings['site_name'] ?? $personName)),
+                    'url'       => $siteUrl,
+                    'publisher' => ['@id' => rtrim($siteUrl, '/') . '#person'],
+                ];
+
+                $result[] = [
+                    '@context' => 'https://schema.org',
+                    '@graph'   => [$personSchema, $wsSchema],
+                ];
             }
         }
 

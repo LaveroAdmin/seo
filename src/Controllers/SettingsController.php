@@ -29,6 +29,7 @@ class SettingsController extends Controller
             'auto_canonical',
             'auto_inject_meta',
             'org_schema_enabled',
+            'person_schema_enabled',
             'website_schema_enabled',
             'monitor_404_enabled',
             'monitor_404_ignore_assets',
@@ -47,6 +48,7 @@ class SettingsController extends Controller
             'default_robots',
             'default_og_image',
             'default_og_type',
+            'og_locale',
             'twitter_card',
             'twitter_site',
             'google_verification',
@@ -56,6 +58,11 @@ class SettingsController extends Controller
             'org_name',
             'org_url',
             'org_logo',
+            'person_name',
+            'person_image',
+            'person_description',
+            'person_location',
+            'person_same_as',
             'website_search_url',
             'monitor_404_ignore_paths',
             'sitemap_exclude_paths',
@@ -67,6 +74,18 @@ class SettingsController extends Controller
         }
         foreach ($boolKeys as $key) {
             $payload[$key] = $request->boolean($key) ? '1' : '0';
+        }
+
+        $disk = (string) config('admin.upload.disk', 'public');
+        $dir = trim((string) config('admin.upload.directory.image', 'images'), '/') . '/seo';
+        foreach (['default_og_image_file' => 'default_og_image', 'org_logo_file' => 'org_logo', 'person_image_file' => 'person_image'] as $fileInput => $settingKey) {
+            $uploaded = $request->file($fileInput);
+            if ($uploaded && $uploaded->isValid()) {
+                $stored = $uploaded->store($dir, $disk);
+                if (is_string($stored) && $stored !== '') {
+                    $payload[$settingKey] = $stored;
+                }
+            }
         }
 
         SeoSetting::setMany($payload);

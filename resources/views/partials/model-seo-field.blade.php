@@ -42,7 +42,14 @@
                             <span class="small text-muted"><strong class="seo-mf-title-len">0</strong>/60</span>
                         </div>
                         <input type="text" name="{{ $inputKey }}[title]" class="form-control seo-mf-title" value="{{ $values['title'] }}">
-                        <div class="form-text">{{ trans('lavero-admin-seo::seo.title_length_help') }}</div>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-1">
+                            <div class="form-text mt-0">{{ trans('lavero-admin-seo::seo.title_length_help') }}</div>
+                            <div class="form-check form-switch mb-0">
+                                <input type="hidden" name="{{ $inputKey }}[raw_title]" value="0">
+                                <input class="form-check-input" type="checkbox" id="{{ $uid }}-raw-title" name="{{ $inputKey }}[raw_title]" value="1" @checked(!empty($values['raw_title']))>
+                                <label class="form-check-label small" for="{{ $uid }}-raw-title">{{ trans('lavero-admin-seo::seo.raw_title') }}</label>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="col-12">
@@ -104,10 +111,34 @@
                     </div>
                     <div class="col-12">
                         <label class="form-label fw-semibold">og:image</label>
-                        <input type="text" name="{{ $inputKey }}[og_image]" class="form-control seo-mf-og-image" value="{{ $values['og_image'] }}" placeholder="/storage/cover.jpg">
+                        <div class="input-group">
+                            <input type="text" name="{{ $inputKey }}[og_image]" class="form-control seo-mf-og-image" value="{{ $values['og_image'] }}" placeholder="/storage/cover.jpg">
+                            <button type="button" class="btn btn-outline-secondary seo-mf-og-clear" title="{{ trans('admin.delete') }}">
+                                <i class="icon-times"></i>
+                            </button>
+                        </div>
+                        <input type="hidden" name="{{ $inputKey }}[og_image_clear]" value="0" class="seo-mf-og-clear-flag">
+                        <input type="file" name="{{ $inputKey }}[og_image_file]" accept="image/*" class="form-control form-control-sm mt-1">
                         <div class="mt-2 seo-mf-og-preview-wrap {{ empty($values['og_image']) ? 'd-none' : '' }}">
                             <img src="{{ $values['og_image'] }}" alt="og:image preview" class="img-thumbnail seo-mf-og-preview" style="max-height: 120px; object-fit: cover;">
                         </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label fw-semibold">twitter:card</label>
+                        <select name="{{ $inputKey }}[twitter_card]" class="form-select">
+                            <option value="" @selected(($values['twitter_card'] ?? '') === '')>{{ trans('lavero-admin-seo::seo.inherit_default') }}</option>
+                            @foreach(['summary_large_image', 'summary'] as $tcOpt)
+                                <option value="{{ $tcOpt }}" @selected(($values['twitter_card'] ?? '') === $tcOpt)>{{ $tcOpt }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-12 col-md-8">
+                        <label class="form-label fw-semibold">twitter:title</label>
+                        <input type="text" name="{{ $inputKey }}[twitter_title]" class="form-control" value="{{ $values['twitter_title'] ?? '' }}">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">twitter:description</label>
+                        <textarea name="{{ $inputKey }}[twitter_description]" rows="2" class="form-control">{{ $values['twitter_description'] ?? '' }}</textarea>
                     </div>
                 </div>
             </div>
@@ -234,7 +265,20 @@
             ogImgWrap.classList.add('d-none');
         });
     }
-    if (ogImgInput) ogImgInput.addEventListener('input', syncOgImage);
+    if (ogImgInput) ogImgInput.addEventListener('input', function () {
+        const clearFlag = root.querySelector('.seo-mf-og-clear-flag');
+        if (clearFlag) clearFlag.value = '0';
+        syncOgImage();
+    });
+    const ogClearBtn = root.querySelector('.seo-mf-og-clear');
+    if (ogClearBtn && ogImgInput) {
+        ogClearBtn.addEventListener('click', function () {
+            ogImgInput.value = '';
+            const clearFlag = root.querySelector('.seo-mf-og-clear-flag');
+            if (clearFlag) clearFlag.value = '1';
+            syncOgImage();
+        });
+    }
     if (titleEl) titleEl.addEventListener('input', sync);
     if (descEl) descEl.addEventListener('input', sync);
     sync();

@@ -7,6 +7,7 @@ use LaveroAdmin\Admin\Controllers\AdminController;
 use LaveroAdmin\Admin\Form;
 use LaveroAdmin\Admin\Grid;
 use LaveroAdmin\Admin\Seo\Models\SeoMeta;
+use LaveroAdmin\Admin\Seo\Models\SeoRedirect;
 use LaveroAdmin\Admin\Seo\Models\SeoSetting;
 use LaveroAdmin\Admin\Show;
 
@@ -102,6 +103,7 @@ class MetaController extends AdminController
 
         $form->text('title', trans('lavero-admin-seo::seo.meta_page_title'))
             ->help(trans('lavero-admin-seo::seo.title_length_help'));
+        $form->switch('raw_title', trans('lavero-admin-seo::seo.raw_title'))->default(0);
 
         $form->textarea('description', trans('lavero-admin-seo::seo.meta_description'))
             ->rows(3)
@@ -126,13 +128,21 @@ class MetaController extends AdminController
 
         $form->text('og_title', 'og:title');
         $form->textarea('og_description', 'og:description')->rows(2);
-        $form->text('og_image', 'og:image')->placeholder('/storage/og-cover.jpg');
+        $form->image('og_image', 'og:image')->removable();
         $form->select('og_type', 'og:type')->options([
             ''        => trans('lavero-admin-seo::seo.inherit_default'),
             'website' => 'website',
             'article' => 'article',
             'product' => 'product',
         ])->default('');
+
+        $form->select('twitter_card', trans('lavero-admin-seo::seo.twitter_card'))->options([
+            ''                    => trans('lavero-admin-seo::seo.inherit_default'),
+            'summary_large_image' => 'summary_large_image',
+            'summary'             => 'summary',
+        ])->default('');
+        $form->text('twitter_title', 'twitter:title');
+        $form->textarea('twitter_description', 'twitter:description')->rows(2);
 
         $form->textarea('schema_json', 'JSON-LD')
             ->rows(4)
@@ -143,6 +153,20 @@ class MetaController extends AdminController
         $form->switch('is_active', trans('lavero-admin-seo::seo.is_active'))->default(1);
 
         $form->saving(function (Form $form) {
+            $matchType = (string) request()->input('match_type', SeoMeta::MATCH_EXACT);
+            $rawPattern = (string) request()->input('url_pattern', '');
+            $normalizedPattern = SeoRedirect::normalizePath($rawPattern, $matchType);
+            $ignoreId = $form->model()->exists ? (int) $form->model()->getKey() : null;
+
+            $duplicate = SeoMeta::where('url_pattern', $normalizedPattern)
+                ->when($ignoreId !== null, static fn ($q) => $q->where('id', '!=', $ignoreId))
+                ->exists();
+            if ($duplicate) {
+                return back()->withInput()->withErrors(new MessageBag([
+                    'url_pattern' => trans('lavero-admin-seo::seo.duplicate_url_pattern'),
+                ]));
+            }
+
             $schema = trim((string) request()->input('schema_json', ''));
             if ($schema !== '') {
                 json_decode($schema, true);

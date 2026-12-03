@@ -11,6 +11,7 @@ class SeoModelMeta extends Model
 {
     public const CORE_FIELDS = [
         'title',
+        'raw_title',
         'description',
         'keywords',
         'robots',
@@ -19,6 +20,9 @@ class SeoModelMeta extends Model
         'og_description',
         'og_image',
         'og_type',
+        'twitter_card',
+        'twitter_title',
+        'twitter_description',
         'schema_json',
         'sitemap_include',
         'sitemap_priority',
@@ -29,6 +33,7 @@ class SeoModelMeta extends Model
         'seoable_type',
         'seoable_id',
         'title',
+        'raw_title',
         'description',
         'keywords',
         'robots',
@@ -37,6 +42,9 @@ class SeoModelMeta extends Model
         'og_description',
         'og_image',
         'og_type',
+        'twitter_card',
+        'twitter_title',
+        'twitter_description',
         'schema_json',
         'sitemap_include',
         'sitemap_priority',
@@ -45,6 +53,7 @@ class SeoModelMeta extends Model
     ];
 
     protected $casts = [
+        'raw_title'        => 'boolean',
         'sitemap_include'  => 'boolean',
         'sitemap_priority' => 'float',
         'extra'            => 'array',
@@ -97,6 +106,10 @@ class SeoModelMeta extends Model
         $attributes = [];
 
         foreach (self::CORE_FIELDS as $field) {
+            if ($field === 'raw_title') {
+                $attributes[$field] = !empty($input[$field]) && $input[$field] !== '0';
+                continue;
+            }
             if ($field === 'sitemap_include') {
                 $attributes[$field] = !empty($input[$field]) && $input[$field] !== '0';
                 continue;

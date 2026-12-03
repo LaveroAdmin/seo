@@ -6,6 +6,7 @@ use Illuminate\Support\MessageBag;
 use LaveroAdmin\Admin\Controllers\AdminController;
 use LaveroAdmin\Admin\Form;
 use LaveroAdmin\Admin\Grid;
+use LaveroAdmin\Admin\Seo\Models\SeoField;
 use LaveroAdmin\Admin\Seo\Models\SeoModelMeta;
 use LaveroAdmin\Admin\Show;
 
@@ -80,6 +81,7 @@ class ModelMetaController extends AdminController
         $form->display('seoable_type', trans('lavero-admin-seo::seo.model_type'));
         $form->display('seoable_id', trans('lavero-admin-seo::seo.model_id'));
         $form->text('title', trans('lavero-admin-seo::seo.meta_page_title'));
+        $form->switch('raw_title', trans('lavero-admin-seo::seo.raw_title'))->default(0);
         $form->textarea('description', trans('lavero-admin-seo::seo.meta_description'))->rows(3);
         $form->text('keywords', trans('lavero-admin-seo::seo.meta_keywords'));
         $form->select('robots', trans('lavero-admin-seo::seo.robots'))->options([
@@ -92,8 +94,46 @@ class ModelMetaController extends AdminController
         $form->text('canonical_url', trans('lavero-admin-seo::seo.canonical_url'));
         $form->text('og_title', 'og:title');
         $form->textarea('og_description', 'og:description')->rows(2);
-        $form->text('og_image', 'og:image');
+        $form->image('og_image', 'og:image')->removable();
+        $form->select('og_type', 'og:type')->options([
+            ''        => trans('lavero-admin-seo::seo.inherit_default'),
+            'website' => 'website',
+            'article' => 'article',
+            'product' => 'product',
+        ])->default('');
+        $form->select('twitter_card', trans('lavero-admin-seo::seo.twitter_card'))->options([
+            ''                    => trans('lavero-admin-seo::seo.inherit_default'),
+            'summary_large_image' => 'summary_large_image',
+            'summary'             => 'summary',
+        ])->default('');
+        $form->text('twitter_title', 'twitter:title');
+        $form->textarea('twitter_description', 'twitter:description')->rows(2);
         $form->textarea('schema_json', 'JSON-LD')->rows(3);
+
+        $routeId = request()->route('model_metum') ?? request()->route('id');
+        $targetModel = $routeId ? SeoModelMeta::find($routeId) : null;
+        $customFields = SeoField::getForModel($targetModel?->seoable_type);
+        if (!empty($customFields)) {
+            $form->embeds('extra', trans('lavero-admin-seo::seo.tab_custom_fields'), function (Form\EmbeddedForm $embed) use ($customFields): void {
+                foreach ($customFields as $cf) {
+                    $key = (string) ($cf['key'] ?? '');
+                    if ($key === '') {
+                        continue;
+                    }
+                    $label = (string) ($cf['label'] ?: $key);
+                    $type = (string) ($cf['field_type'] ?? 'text');
+                    if ($type === 'switch') {
+                        $embed->switch($key, $label);
+                    } elseif ($type === 'textarea' || $type === 'json') {
+                        $embed->textarea($key, $label)->rows(3);
+                    } elseif ($type === 'select') {
+                        $embed->select($key, $label)->options((array) ($cf['options'] ?? []));
+                    } else {
+                        $embed->text($key, $label)->placeholder((string) ($cf['placeholder'] ?? ''));
+                    }
+                }
+            });
+        }
         $form->switch('sitemap_include', 'Sitemap')->default(1);
         $form->select('sitemap_changefreq', trans('lavero-admin-seo::seo.changefreq'))->options([
             'always'  => 'always',

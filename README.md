@@ -83,9 +83,26 @@ $form->seo();                    // SEO tab/fields saved to seo_model_meta
 ```
 
 Included standard fields in `$form->seo()` and Detail (`Show`) out of the box (stored in `seo_model_meta`), plus any custom dynamic fields from `seo_fields` (`extra` JSON):
-- **Meta:** `title`, `description`, `keywords`, `robots`, `canonical_url`
-- **OpenGraph & Schema:** `og_title`, `og_description`, `og_image`, `og_type`, `schema_json` (JSON-LD)
+- **Meta:** `title`, `raw_title` (skip title template), `description`, `keywords`, `robots`, `canonical_url`
+- **OpenGraph, Twitter & Schema:** `og_title`, `og_description`, `og_image` (URL or file upload), `og_type`, `twitter_card`, `twitter_title`, `twitter_description`, `schema_json` (JSON-LD)
 - **Sitemap:** `sitemap_include`, `sitemap_changefreq`, `sitemap_priority`
+
+Automatic 301 redirects when a model's `slug` changes:
+
+```php
+use LaveroAdmin\Admin\Seo\Traits\TracksSlugRedirects;
+use LaveroAdmin\Admin\Seo\Seo;
+
+class Post extends Model
+{
+    use HasSeo, TracksSlugRedirects;
+}
+
+// In AppServiceProvider::boot():
+Seo::trackSlugRedirects([
+    \App\Models\Post::class => ['pattern' => '/blog/%s', 'label' => 'Post'],
+]);
+```
 
 3. In your public controller, bind the model, `hreflang` alternates, and Schema.org JSON-LD helpers:
 
