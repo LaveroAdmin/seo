@@ -82,6 +82,11 @@ $show->field('id', 'SEO')->seo(); // or Seo::attach($show);
 $form->seo();                    // SEO tab/fields saved to seo_model_meta
 ```
 
+Included standard fields in `$form->seo()` and Detail (`Show`) out of the box (stored in `seo_model_meta`), plus any custom dynamic fields from `seo_fields` (`extra` JSON):
+- **Meta:** `title`, `description`, `keywords`, `robots`, `canonical_url`
+- **OpenGraph & Schema:** `og_title`, `og_description`, `og_image`, `og_type`, `schema_json` (JSON-LD)
+- **Sitemap:** `sitemap_include`, `sitemap_changefreq`, `sitemap_priority`
+
 3. In your public controller, bind the model:
 
 ```php
