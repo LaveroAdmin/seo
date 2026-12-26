@@ -10,7 +10,7 @@
     },
     "category": "tools",
     "icon": "icon-search",
-    "version": "1.5.1",
+    "version": "1.5.2",
     "author": {
         "name": "Aleksandr Kireev",
         "email": "hello@bespredel.name",
@@ -39,8 +39,12 @@
             "code": "->withMiddleware(function (Middleware $middleware) {\n    $middleware->web(append: [\n        \\LaveroAdmin\\Admin\\Seo\\Middleware\\SeoMiddleware::class,\n    ]);\n})"
         },
         "requirements": {
-            "en": ["PHP >= 8.1"],
-            "ru": ["PHP >= 8.1"]
+            "en": [
+                "PHP >= 8.1"
+            ],
+            "ru": [
+                "PHP >= 8.1"
+            ]
         },
         "notes": {
             "en": [
@@ -60,6 +64,8 @@
         "php": ">=8.1",
         "laravel": "^10.0 || ^11.0 || ^12.0 || ^13.0",
         "admin": "^1.0",
-        "extensions": ["pdo"]
+        "extensions": [
+            "pdo"
+        ]
     }
 }

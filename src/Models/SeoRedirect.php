@@ -256,8 +256,10 @@ class SeoRedirect extends Model
 
         if ($matchType === self::MATCH_REGEX) {
             $pattern = trim($sourcePath);
+            $wrapped = static::wrapRegex($pattern);
+            $sample = substr($nextPath, 0, 2048);
 
-            return static::isValidRegex($pattern) && @preg_match($pattern, $nextPath) === 1;
+            return static::isValidRegex($pattern) && @preg_match($wrapped, $sample) === 1;
         }
 
         $normalizedSource = static::normalizePath($sourcePath, self::MATCH_EXACT);
