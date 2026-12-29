@@ -1,3 +1,7 @@
+<style>
+    .seo-serp-title { color: #1a0dab !important; }
+    [data-bs-theme="dark"] .seo-serp-title { color: #8ab4f8 !important; }
+</style>
 <div class="rounded p-3" id="seo-serp-preview-box" style="background-color: var(--code-bg, #f8fafc); border: 1px solid var(--border-color, #e2e8f0);">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 small text-muted">
         <span>{{ trans('lavero-admin-seo::seo.serp_preview_hint') }}</span>
@@ -8,7 +12,7 @@
     </div>
     <div class="rounded p-3" style="background-color: var(--card-bg, #ffffff); border: 1px solid var(--border-color, #e2e8f0);">
         <div class="small text-success text-truncate" id="serp-preview-url">{{ $siteUrl }}/</div>
-        <div class="fs-5 text-primary fw-normal text-truncate" id="serp-preview-title" style="color: #1a0dab !important;">
+        <div class="fs-5 fw-normal text-truncate seo-serp-title" id="serp-preview-title">
             {{ $defaultTitle }}
         </div>
         <div class="small text-secondary" id="serp-preview-desc" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">

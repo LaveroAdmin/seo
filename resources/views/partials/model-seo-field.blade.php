@@ -6,6 +6,10 @@
     $showCustom = ($sec === 'all' || $sec === 'custom') && !empty($customFields);
 @endphp
 
+<style>
+    .seo-serp-title { color: #1a0dab !important; }
+    [data-bs-theme="dark"] .seo-serp-title { color: #8ab4f8 !important; }
+</style>
 <div class="seo-model-fields-wrap py-2" id="{{ $uid }}">
     @if($sec === 'all')
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 mb-3 border-bottom">
@@ -72,7 +76,7 @@
                 <div class="rounded p-3" style="background-color: var(--code-bg, #f8fafc); border: 1px solid var(--border-color, #e2e8f0);">
                     <div class="small text-muted mb-1">{{ trans('lavero-admin-seo::seo.serp_preview') }}</div>
                     <div class="small text-success text-truncate">{{ $siteUrl }}</div>
-                    <div class="fs-6 fw-normal text-truncate seo-mf-preview-title" style="color: #1a0dab;">{{ $values['title'] ?: $siteName }}</div>
+                    <div class="fs-6 fw-normal text-truncate seo-mf-preview-title seo-serp-title">{{ $values['title'] ?: $siteName }}</div>
                     <div class="small text-secondary seo-mf-preview-desc">{{ $values['description'] ?: '...' }}</div>
                 </div>
             </div>
