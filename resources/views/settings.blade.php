@@ -3,25 +3,6 @@
         margin-bottom: 0 !important;
         border-radius: 10px;
     }
-    .seo-settings-card > .card-header {
-        padding: 0;
-        border-bottom: none;
-    }
-    .seo-settings-tabs {
-        padding: 0.85rem 1.35rem 0;
-        gap: 0.25rem;
-        border-bottom: 1px solid var(--border-color, #dee2e6);
-    }
-    .seo-settings-tabs .nav-link {
-        padding: 0.65rem 1rem;
-        font-weight: 500;
-        color: var(--text-muted, #64748b);
-    }
-    .seo-settings-tabs .nav-link.active {
-        background-color: var(--card-bg, #ffffff);
-        color: var(--text-color, #0f172a);
-        border-color: var(--border-color, #dee2e6) var(--border-color, #dee2e6) var(--card-bg, #ffffff);
-    }
     .seo-settings-card > .card-body {
         padding: 1.35rem 1.5rem;
         border-top: none;
@@ -41,12 +22,6 @@
         .seo-settings-card > .card-footer {
             padding: 1rem;
         }
-        .seo-settings-tabs {
-            padding: 0.75rem 1rem 0;
-            flex-wrap: nowrap;
-            overflow-x: auto;
-            white-space: nowrap;
-        }
     }
 </style>
 
@@ -54,7 +29,7 @@
     @csrf
     <div class="card seo-settings-card">
         <div class="card-header">
-            <ul class="nav nav-tabs seo-settings-tabs" role="tablist">
+            <ul class="nav nav-tabs card-header-tabs" role="tablist">
                 <li class="nav-item" role="presentation">
                     <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#seo-tab-general" type="button" role="tab">
                         <i class="icon-cog me-1"></i>{{ trans('lavero-admin-seo::seo.tab_general') }}

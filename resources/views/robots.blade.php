@@ -96,7 +96,7 @@
                 @endif
             </div>
 
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div class="d-flex flex-wrap align-items-end justify-content-between gap-2 border-bottom mb-3">
                 <ul class="nav nav-tabs mb-0 border-bottom-0" role="tablist">
                     <li class="nav-item" role="presentation">
                         <button class="nav-link active" id="seo-robots-tab-visual" data-bs-toggle="tab" data-bs-target="#seo-robots-visual-pane" type="button" role="tab">
@@ -110,7 +110,7 @@
                     </li>
                 </ul>
 
-                <div class="d-flex flex-wrap align-items-center gap-1">
+                <div class="d-flex flex-wrap align-items-center gap-1 pb-2">
                     <span class="small text-muted me-1">{{ trans('lavero-admin-seo::seo.robots_presets') }}:</span>
                     <button type="button" class="btn btn-xs btn-outline-secondary seo-robots-preset" data-preset="default">
                         {{ trans('lavero-admin-seo::seo.preset_recommended') }}
