@@ -5,7 +5,7 @@
     <form action="{{ route('seo.redirects.toggle-slug-auto') }}" method="POST" class="d-inline" pjax-container>
         @csrf
         <input type="hidden" name="enabled" value="{{ $autoSlugEnabled ? '0' : '1' }}">
-        <button type="submit" class="btn btn-sm {{ $autoSlugEnabled ? 'btn-outline-success' : 'btn-outline-secondary' }}">
+        <button type="submit" class="btn btn-sm {{ $autoSlugEnabled ? 'btn-soft-success' : 'btn-outline-secondary' }}">
             <i class="icon-sync-alt me-1"></i>{{ trans('lavero-admin-seo::seo.auto_slug_redirects') }}: {{ $autoSlugEnabled ? trans('lavero-admin-seo::seo.enabled') : trans('lavero-admin-seo::seo.disabled') }}
         </button>
     </form>
@@ -27,7 +27,7 @@
             </div>
             <div class="modal-body">
                 <p class="small text-muted mb-2">{{ trans('lavero-admin-seo::seo.import_csv_hint') }}</p>
-                <div class="small bg-light border rounded p-2 font-monospace mb-3">
+                <div class="la-code-block small mb-3">
                     source_path,target_url,match_type,status_code,preserve_query,is_active,note<br>
                     /old-page,/new-page,exact,301,1,1,Migrated
                 </div>

@@ -47,7 +47,7 @@
             <form action="{{ route('seo.sitemap.toggle-auto') }}" method="POST" class="d-inline" pjax-container>
                 @csrf
                 <input type="hidden" name="enabled" value="{{ !empty($autoRoutes) ? '0' : '1' }}">
-                <button type="submit" class="btn btn-sm {{ !empty($autoRoutes) ? 'btn-outline-success' : 'btn-outline-secondary' }}">
+                <button type="submit" class="btn btn-sm {{ !empty($autoRoutes) ? 'btn-soft-success' : 'btn-outline-secondary' }}">
                     <i class="icon-magic me-1"></i>{{ trans('lavero-admin-seo::seo.sitemap_auto_routes') }}: {{ !empty($autoRoutes) ? trans('lavero-admin-seo::seo.enabled') : trans('lavero-admin-seo::seo.disabled') }}
                 </button>
             </form>
@@ -81,7 +81,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <pre class="bg-light border rounded p-3 small mb-0" style="max-height: 60vh; overflow: auto;"><code>{{ $previewXml }}</code></pre>
+                <pre class="la-code-block" style="max-height: 60vh;"><code>{{ $previewXml }}</code></pre>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ trans('admin.close') }}</button>

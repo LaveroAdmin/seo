@@ -26,26 +26,27 @@
     }
     .seo-kpi-card {
         margin-bottom: 0 !important;
-        border-radius: 10px;
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        border-radius: var(--la-radius-lg, 10px);
+        transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
     }
     .seo-kpi-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+        transform: translateY(-1px);
+        border-color: var(--la-primary-active, #84cc16);
+        box-shadow: var(--la-shadow-md, 0 6px 16px rgba(15, 23, 42, 0.06));
     }
     .seo-kpi-card > .card-body {
-        padding: 1.15rem 1.25rem;
+        padding: 1rem 1.15rem;
         gap: 1rem;
     }
     .seo-kpi-icon {
-        width: 44px;
-        height: 44px;
+        width: 40px;
+        height: 40px;
         flex-shrink: 0;
-        border-radius: 10px;
+        border-radius: var(--la-radius-md, 8px);
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.15rem;
+        font-size: 1.05rem;
     }
     .seo-checklist-item {
         display: flex;
@@ -83,15 +84,15 @@
         padding-right: 1.25rem;
     }
     .seo-inspector-box {
-        background-color: var(--code-bg, #f8fafc);
-        border: 1px solid var(--border-color, #e2e8f0);
+        background-color: var(--la-code-bg, #f8fafc);
+        border: 1px solid var(--la-border, #e2e8f0);
     }
     .seo-inspector-html {
         max-height: 180px;
         overflow: auto;
-        background-color: var(--card-bg, #ffffff);
-        border: 1px solid var(--border-color, #e2e8f0);
-        border-radius: 6px;
+        background-color: var(--la-surface, #ffffff);
+        border: 1px solid var(--la-border, #e2e8f0);
+        border-radius: var(--la-radius-sm, 6px);
         padding: 0.65rem 0.75rem;
         font-size: 12px;
         line-height: 1.5;
@@ -129,7 +130,7 @@
                     <div class="fs-4 fw-bold lh-sm mb-1">{{ number_format((int) $stats['redirects_active']) }} <span class="fs-6 fw-normal text-muted">/ {{ number_format((int) $stats['redirects_total']) }}</span></div>
                     <div class="small text-muted">{{ trans('lavero-admin-seo::seo.stat_hits', ['hits' => number_format((int) $stats['redirects_hits'])]) }}</div>
                 </div>
-                <span class="seo-kpi-icon bg-success bg-opacity-10 text-success">
+                <span class="la-kpi-icon la-kpi-icon--success">
                     <i class="icon-directions"></i>
                 </span>
             </div>
@@ -146,7 +147,7 @@
                         <a href="{{ route('seo.meta.index') }}" class="text-decoration-none">{{ trans('lavero-admin-seo::seo.manage_meta') }} &rarr;</a>
                     </div>
                 </div>
-                <span class="seo-kpi-icon bg-primary bg-opacity-10 text-primary">
+                <span class="la-kpi-icon la-kpi-icon--primary">
                     <i class="icon-tags"></i>
                 </span>
             </div>
@@ -163,7 +164,7 @@
                         <a href="{{ route('seo.sitemap.index') }}" class="text-decoration-none">{{ trans('lavero-admin-seo::seo.manage_sitemap') }} &rarr;</a>
                     </div>
                 </div>
-                <span class="seo-kpi-icon bg-info bg-opacity-10 text-info">
+                <span class="la-kpi-icon la-kpi-icon--info">
                     <i class="icon-sitemap"></i>
                 </span>
             </div>
@@ -180,7 +181,7 @@
                         <a href="{{ route('seo.404') }}" class="text-decoration-none">{{ trans('lavero-admin-seo::seo.view_404_log') }} &rarr;</a>
                     </div>
                 </div>
-                <span class="seo-kpi-icon bg-warning bg-opacity-10 text-warning">
+                <span class="la-kpi-icon la-kpi-icon--warning">
                     <i class="icon-exclamation-triangle"></i>
                 </span>
             </div>
