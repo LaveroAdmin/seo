@@ -30,10 +30,10 @@ class FieldController extends AdminController
                 return '<span class="text-muted">—</span>';
             }
 
-            return '<code>' . e($type . ':' . $name) . '</code>';
+            return '<code class="la-code">' . e($type . ':' . $name) . '</code>';
         });
         $grid->column('applies_to', trans('lavero-admin-seo::seo.applies_to'))->display(function ($val) {
-            return trim((string) $val) !== '' ? '<code>' . e((string) $val) . '</code>' : '<span class="text-muted">' . e(trans('admin.all')) . '</span>';
+            return trim((string) $val) !== '' ? '<code class="la-code">' . e((string) $val) . '</code>' : '<span class="text-muted">' . e(trans('admin.all')) . '</span>';
         });
         $grid->column('sort_order', trans('lavero-admin-seo::seo.sort_order'))->sortable();
         $grid->column('is_active', trans('lavero-admin-seo::seo.is_active'))->switch();

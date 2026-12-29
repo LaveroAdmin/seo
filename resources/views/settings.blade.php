@@ -146,7 +146,7 @@
 
                         <div class="col-12">
                             <div class="rounded p-3 seo-settings-hint small mb-0">
-                                <strong>Blade:</strong> <code>@@seoMeta</code> &nbsp;·&nbsp; <strong>PHP:</strong> <code>seo()->setTitle('...')->setDescription('...')</code>
+                                <strong>Blade:</strong> <code class="la-code">@@seoMeta</code> &nbsp;·&nbsp; <strong>PHP:</strong> <code class="la-code">seo()->setTitle('...')->setDescription('...')</code>
                             </div>
                         </div>
                     </div>

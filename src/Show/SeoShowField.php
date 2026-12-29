@@ -22,7 +22,7 @@ class SeoShowField extends AbstractField
 
         $meta = SeoModelMeta::forModel($model);
         if (!$meta) {
-            return '<span class="badge bg-light text-muted border">' . e(trans('lavero-admin-seo::seo.seo_empty')) . '</span>';
+            return '<span class="la-badge la-badge--neutral">' . e(trans('lavero-admin-seo::seo.seo_empty')) . '</span>';
         }
 
         $rows = [

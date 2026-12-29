@@ -29,16 +29,16 @@
                 @endif
                 <span class="badge bg-info">{{ trans('lavero-admin-seo::seo.sitemap_url_count', ['count' => $totalUrls]) }}</span>
                 @if($pagesCount > 1)
-                    <span class="badge bg-light text-dark border">{{ trans('lavero-admin-seo::seo.sitemap_parts', ['count' => $pagesCount]) }}</span>
+                    <span class="la-badge la-badge--neutral la-tabular">{{ trans('lavero-admin-seo::seo.sitemap_parts', ['count' => $pagesCount]) }}</span>
                 @endif
             </div>
             <div class="small text-muted">
                 {{ trans('lavero-admin-seo::seo.sitemap_sources_count', ['count' => $sourcesCount]) }}
                 @if(!empty($sources))
-                    (<code>{{ implode('</code>, <code>', $sources) }}</code>)
+                    (<code class="la-code">{{ implode('</code>, <code class="la-code">', $sources) }}</code>)
                 @endif
                 @if($generatedAt !== '')
-                    · {{ trans('lavero-admin-seo::seo.sitemap_cached_at') }}: <code>{{ $generatedAt }}</code>
+                    · {{ trans('lavero-admin-seo::seo.sitemap_cached_at') }}: <code class="la-code">{{ $generatedAt }}</code>
                 @endif
             </div>
         </div>

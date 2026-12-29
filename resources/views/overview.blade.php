@@ -247,7 +247,7 @@
                         <div class="fw-semibold">{{ trans('lavero-admin-seo::seo.check_blade_usage') }}</div>
                         <div class="small text-muted">{{ trans('lavero-admin-seo::seo.check_blade_usage_desc') }}</div>
                     </div>
-                    <code class="small">@@seoMeta</code>
+                    <code class="la-code small">@@seoMeta</code>
                 </div>
 
                 @if(isset($audit))
@@ -267,7 +267,7 @@
                         @php
                             $auditIssues = $audit['duplicate_titles'] + $audit['duplicate_descriptions'] + $audit['long_titles'] + $audit['long_descriptions'] + $audit['missing_descriptions'];
                         @endphp
-                        <a href="{{ route('seo.model-meta.index') }}" class="badge text-decoration-none {{ $auditIssues === 0 ? 'bg-success' : 'bg-warning text-dark' }}">
+                        <a href="{{ route('seo.model-meta.index') }}" class="la-badge text-decoration-none {{ $auditIssues === 0 ? 'la-badge--success' : 'la-badge--warning' }}">
                             {{ $auditIssues === 0 ? trans('lavero-admin-seo::seo.status_ok') : $auditIssues }}
                         </a>
                     </div>
@@ -294,7 +294,7 @@
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                         <div>
                             <strong>{{ trans('lavero-admin-seo::seo.inspector_path') }}:</strong>
-                            <code id="ins-path"></code>
+                            <code class="la-code" id="ins-path"></code>
                         </div>
                         <a href="#" id="ins-create-redirect" class="btn btn-xs btn-outline-primary d-none">
                             <i class="icon-plus me-1"></i>{{ trans('lavero-admin-seo::seo.create_redirect') }}
@@ -315,7 +315,7 @@
                     <div class="ps-2 border-start border-2 border-primary mb-2">
                         <div class="mb-1"><strong>Title:</strong> <span id="ins-title"></span></div>
                         <div class="mb-1"><strong>Description:</strong> <span id="ins-desc"></span></div>
-                        <div class="mb-1"><strong>Robots:</strong> <code id="ins-meta-robots"></code></div>
+                        <div class="mb-1"><strong>Robots:</strong> <code class="la-code" id="ins-meta-robots"></code></div>
                         <div><strong>Canonical:</strong> <span id="ins-canonical" class="text-break"></span></div>
                     </div>
                     <div class="mt-2">
@@ -348,7 +348,7 @@
                         <tbody>
                         @forelse($topRedirects as $row)
                             <tr>
-                                <td><code>{{ $row->source_path }}</code></td>
+                                <td><code class="la-code">{{ $row->source_path }}</code></td>
                                 <td class="text-truncate" style="max-width: 220px;">{{ $row->target_url ?: '410 Gone' }}</td>
                                 <td class="text-end fw-semibold">{{ number_format((int) $row->hits) }}</td>
                             </tr>
@@ -383,7 +383,7 @@
                         <tbody>
                         @forelse($top404 as $row)
                             <tr>
-                                <td><code>{{ $row->path }}</code></td>
+                                <td><code class="la-code">{{ $row->path }}</code></td>
                                 <td class="text-end fw-semibold">{{ number_format((int) $row->hits) }}</td>
                                 <td class="text-end">
                                     <a href="{{ route('seo.redirects.create', ['source_path' => $row->path]) }}" class="btn btn-xs btn-primary text-nowrap">

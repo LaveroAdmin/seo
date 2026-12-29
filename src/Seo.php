@@ -99,7 +99,7 @@ class Seo extends Extension
                 : SeoModelMeta::forModel($this);
 
             if (!$meta instanceof SeoModelMeta) {
-                return '<span class="badge bg-light text-muted border">' . e(trans('lavero-admin-seo::seo.seo_empty')) . '</span>';
+                return '<span class="la-badge la-badge--neutral">' . e(trans('lavero-admin-seo::seo.seo_empty')) . '</span>';
             }
 
             $badges = [];
@@ -108,7 +108,7 @@ class Seo extends Extension
                 $color = $titleLen > 60 ? 'warning' : 'success';
                 $badges[] = '<span class="badge bg-' . $color . '" title="' . e((string) $meta->title) . '">Title ' . $titleLen . '</span>';
             } else {
-                $badges[] = '<span class="badge bg-light text-muted border">' . e(trans('lavero-admin-seo::seo.seo_empty')) . '</span>';
+                $badges[] = '<span class="la-badge la-badge--neutral">' . e(trans('lavero-admin-seo::seo.seo_empty')) . '</span>';
             }
 
             if (str_contains(strtolower((string) ($meta->robots ?? '')), 'noindex')) {

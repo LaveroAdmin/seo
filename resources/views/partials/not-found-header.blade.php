@@ -8,7 +8,7 @@
                 <span class="badge bg-danger">{{ trans('lavero-admin-seo::seo.disabled') }}</span>
             @endif
             <span class="badge bg-warning">{{ trans('lavero-admin-seo::seo.unresolved') }}: {{ number_format((int) $openCount) }}</span>
-            <span class="badge bg-light text-dark border">{{ trans('lavero-admin-seo::seo.total_hits_label') }}: {{ number_format((int) $totalHits) }}</span>
+            <span class="la-badge la-badge--neutral la-tabular">{{ trans('lavero-admin-seo::seo.total_hits_label') }}: {{ number_format((int) $totalHits) }}</span>
             @if($ignoreAssets)
                 <span class="small text-muted d-none d-md-inline">· {{ trans('lavero-admin-seo::seo.monitor_404_ignore_assets') }}</span>
             @endif

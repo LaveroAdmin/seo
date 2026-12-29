@@ -46,7 +46,7 @@ class NotFoundController extends Controller
 
             $grid->column('id', __('admin.id'))->sortable();
             $grid->column('path', trans('lavero-admin-seo::seo.source_path'))->display(function ($path) {
-                return '<code>' . e((string) $path) . '</code>';
+                return '<code class="la-code">' . e((string) $path) . '</code>';
             })->sortable();
             $grid->column('hits', trans('lavero-admin-seo::seo.hits'))->sortable();
             $grid->column('referer', trans('lavero-admin-seo::seo.referer'))->limit(40);

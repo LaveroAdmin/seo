@@ -25,7 +25,7 @@ class ModelMetaController extends AdminController
 
         $grid->column('id', __('admin.id'))->sortable();
         $grid->column('seoable_type', trans('lavero-admin-seo::seo.model_type'))->display(function ($type) {
-            return '<code>' . e(class_basename((string) $type)) . '</code>';
+            return '<code class="la-code">' . e(class_basename((string) $type)) . '</code>';
         })->sortable();
         $grid->column('seoable_id', trans('lavero-admin-seo::seo.model_id'))->sortable();
         $grid->column('title', trans('lavero-admin-seo::seo.meta_page_title'))->limit(45);

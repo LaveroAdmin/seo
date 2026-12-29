@@ -60,7 +60,7 @@
                 @endif
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2 seo-robots-header-actions">
-                <span class="badge bg-light text-muted border font-monospace text-break">{{ $robotsPath }}</span>
+                <span class="la-badge la-badge--neutral font-monospace text-break">{{ $robotsPath }}</span>
                 <a href="{{ $publicUrl }}" target="_blank" rel="noopener" class="btn btn-xs btn-outline-secondary">
                     <i class="icon-external-link-alt me-1"></i> {{ trans('lavero-admin-seo::seo.robots_open') }}
                 </a>
