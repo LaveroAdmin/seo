@@ -29,11 +29,18 @@ class SeoServiceProvider extends ServiceProvider
         $this->app->singleton(SitemapBuilder::class, static fn () => new SitemapBuilder());
     }
 
+    /**
+     * Bootstrap the SEO extension services.
+     *
+     * @return void
+     */
     public function boot(): void
     {
-        $this->loadMigrationsFrom(__DIR__ . '/../database/migrations');
+        $this->loadUnpublishedMigrations(__DIR__ . '/../database/migrations');
         $this->loadViewsFrom(__DIR__ . '/../resources/views', 'lavero-admin-seo');
         $this->loadTranslationsFrom(__DIR__ . '/../resources/lang', 'lavero-admin-seo');
+
+        $this->registerPublishing();
 
         Seo::boot();
 
@@ -42,6 +49,48 @@ class SeoServiceProvider extends ServiceProvider
         $this->registerGlobalMiddlewareAndEvents();
         $this->registerBladeDirectives();
         $this->registerFormField();
+    }
+
+    /**
+     * Register publishable resources for safe customization.
+     *
+     * @return void
+     */
+    protected function registerPublishing(): void
+    {
+        $langPath = function_exists('lang_path')
+            ? lang_path('vendor/lavero-admin-seo')
+            : resource_path('lang/vendor/lavero-admin-seo');
+
+        $this->publishes([
+            __DIR__ . '/../resources/views' => resource_path('views/vendor/lavero-admin-seo'),
+        ], 'lavero-admin-seo-views');
+
+        $this->publishes([
+            __DIR__ . '/../resources/lang' => $langPath,
+        ], 'lavero-admin-seo-lang');
+
+        $this->publishes([
+            __DIR__ . '/../database/migrations' => database_path('migrations'),
+        ], 'lavero-admin-seo-migrations');
+    }
+
+    /**
+     * Register package migrations that have not been published to the application.
+     *
+     * @param string $directory Absolute path to the package migrations directory.
+     *
+     * @return void
+     */
+    protected function loadUnpublishedMigrations(string $directory): void
+    {
+        $this->callAfterResolving('migrator', static function ($migrator) use ($directory): void {
+            foreach (glob($directory . '/*.php') ?: [] as $file) {
+                if (!file_exists(database_path('migrations/' . basename($file)))) {
+                    $migrator->path($file);
+                }
+            }
+        });
     }
 
     protected function registerFormField(): void

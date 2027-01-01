@@ -145,6 +145,17 @@ Seo::registerModelSitemap(
 );
 ```
 
+## Publishing
+
+Publish extension resources safely for customization:
+
+```bash
+php artisan admin:publish seo
+php artisan vendor:publish --tag=lavero-admin-seo-views
+php artisan vendor:publish --tag=lavero-admin-seo-lang
+php artisan vendor:publish --tag=lavero-admin-seo-migrations
+```
+
 ## License
 
 The MIT License (MIT). See [LICENSE](LICENSE).
